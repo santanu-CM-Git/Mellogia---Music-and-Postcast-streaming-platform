@@ -230,37 +230,26 @@ class ArtistProfileController extends Controller
                 }
             }
 
-            // Check for files separately
+            // Check if we have any data to update
             $hasImage = $request->hasFile('image');
             $hasCoverPhoto = $request->hasFile('cover_photo');
+            $hasTextData = $request->has('artist_name') || $request->has('bio') || !empty($input);
 
-            // Get field values - check multiple ways for form-data compatibility
-            $artistName = $input['artist_name'] ?? $request->input('artist_name') ?? $request->get('artist_name') ?? null;
-            $bio = $input['bio'] ?? $request->input('bio') ?? $request->get('bio') ?? null;
-
-            // Check if we have any data (text fields or files)
-            $hasTextData = !empty($artistName) || ($bio !== null && $bio !== '');
-            $hasAnyData = $hasTextData || $hasImage || $hasCoverPhoto;
-
-            // Return error if no data provided
-            if (!$hasAnyData) {
+            if (!$hasTextData && !$hasImage && !$hasCoverPhoto) {
                 return response()->json([
                     'success' => false,
                     'message' => 'No data provided to update.',
                 ], 422);
             }
 
-            // Build validation rules dynamically based on provided fields
+            // Build validation rules dynamically
             $rules = [];
-
-            if (!empty($artistName)) {
+            if ($request->has('artist_name')) {
                 $rules['artist_name'] = 'required|string|max:255';
             }
-
-            if ($bio !== null) {
+            if ($request->has('bio')) {
                 $rules['bio'] = 'nullable|string|max:2000';
             }
-
             if ($hasImage) {
                 $rules['image'] = 'nullable|image|max:2048';
             }
@@ -268,27 +257,16 @@ class ArtistProfileController extends Controller
                 $rules['cover_photo'] = 'nullable|image|max:2048';
             }
 
-            // Validate only if rules exist
-            $validated = [];
-            if (!empty($rules)) {
-                $validated = $request->validate($rules);
-            }
+            // Validate
+            $validated = !empty($rules) ? $request->validate($rules) : [];
 
             // Prepare update data
             $updateData = [];
-
-            // Handle artist_name - get from validated first, then from our extracted value
             if (isset($validated['artist_name'])) {
                 $updateData['artist_name'] = $validated['artist_name'];
-            } elseif (!empty($artistName)) {
-                $updateData['artist_name'] = $artistName;
             }
-
-            // Handle bio - get from validated first, then from our extracted value
             if (isset($validated['bio'])) {
-                $updateData['bio'] = $validated['bio'];
-            } elseif ($bio !== null) {
-                $updateData['bio'] = $bio !== '' ? $bio : null;
+                $updateData['bio'] = $validated['bio'] !== '' ? $validated['bio'] : null;
             }
 
             // Handle image upload
