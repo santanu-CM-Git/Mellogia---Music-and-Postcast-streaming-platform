@@ -25,6 +25,11 @@ class LanguageResource extends Resource
         return 'Music Management';
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Languages';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -40,6 +45,32 @@ class LanguageResource extends Resource
                     ->unique(ignoreRecord: true)
                     ->label('Language Code')
                     ->helperText('ISO 639-1 code (e.g., en, es, fr) - Optional'),
+                Forms\Components\FileUpload::make('image')
+                    ->label('Language Image')
+                    ->required(fn ($record) => !$record || empty($record->getRawOriginal('image')))
+                    ->image()
+                    ->disk('public')
+                    ->directory('languages')
+                    ->visibility('public')
+                    ->imageEditor()
+                    ->imageEditorAspectRatios([
+                        null,
+                        '16:9',
+                        '4:3',
+                        '1:1',
+                    ])
+                    ->maxSize(2048)
+                    ->helperText('Upload an image for this language (max 2MB). Existing image will be displayed if available.')
+                    ->afterStateHydrated(function (Forms\Components\FileUpload $component, $state, $record) {
+                        // Use raw original value to bypass accessor
+                        if ($record && $record->exists) {
+                            $rawValue = $record->getRawOriginal('image');
+                            if ($rawValue) {
+                                $component->state($rawValue);
+                            }
+                        }
+                    })
+                    ->columnSpanFull(),
                 Forms\Components\Toggle::make('is_active')
                     ->label('Active')
                     ->default(true)
@@ -56,6 +87,9 @@ class LanguageResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\ImageColumn::make('image')
+                    ->disk('public')
+                    ->circular(),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable(),

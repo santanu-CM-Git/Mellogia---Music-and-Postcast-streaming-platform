@@ -150,6 +150,9 @@ class PlaylistController extends Controller
             $isSaved = $user && $user->savedPlaylists()->where('playlist_id', $playlist->id)->exists();
             $songsCount = $playlist->songs()->count();
 
+            // Get user's liked song IDs for efficient checking
+            $likedSongIds = $user ? $user->likedSongs()->pluck('songs.id')->toArray() : [];
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -166,7 +169,10 @@ class PlaylistController extends Controller
                         'name' => $playlist->user->name,
                         'email' => $playlist->user->email,
                     ],
-                    'songs' => $playlist->songs->map(function($song) {
+                    'songs' => $playlist->songs->map(function($song) use ($user, $likedSongIds) {
+                        $isLiked = $user ? in_array($song->id, $likedSongIds) : false;
+                        $likesCount = $song->likesCount();
+
                         return [
                             'id' => $song->id,
                             'title' => $song->title,
@@ -174,6 +180,8 @@ class PlaylistController extends Controller
                             'cover_image' => $song->cover_image,
                             'duration' => $song->duration,
                             'plays_count' => $song->plays_count,
+                            'is_liked' => $isLiked,
+                            'likes_count' => $likesCount,
                             'artist' => $song->artist ? [
                                 'id' => $song->artist->id,
                                 'artist_name' => $song->artist->artist_name,

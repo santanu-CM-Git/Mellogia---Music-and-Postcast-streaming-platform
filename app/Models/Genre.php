@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Genre extends Model
@@ -12,6 +13,7 @@ class Genre extends Model
         'name',
         'slug',
         'description',
+        'image',
         'is_active',
         'sort_order',
     ];
@@ -67,6 +69,37 @@ class Genre extends Model
     {
         return $this->belongsToMany(User::class, 'genre_user')
             ->withTimestamps();
+    }
+
+    /**
+     * Get the full URL for the image attribute
+     * Returns the full URL if image exists, otherwise returns null
+     * Note: Filament forms use getRawOriginal() automatically, so this accessor is mainly for API responses
+     */
+    public function getImageAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+
+        // If it's already a full URL (starts with http:// or https://), return as is
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+
+        // Generate full URL for storage path
+        // For public disk, files are accessible via /storage/ path
+        $path = ltrim($value, '/');
+
+        // Check if file exists in storage
+        if (Storage::disk('public')->exists($path)) {
+            // Use asset() helper to generate full URL
+            return asset('storage/' . $path);
+        }
+
+        // Fallback: generate URL even if file doesn't exist (for consistency)
+        // This ensures API always returns a URL structure
+        return asset('storage/' . $path);
     }
 }
 

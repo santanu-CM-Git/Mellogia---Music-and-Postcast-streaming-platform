@@ -74,6 +74,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Genres
     Route::get('/genres/trending', [GenreController::class, 'trendingByGenre'])->name('api.genres.trending');
     Route::get('/genres/liked', [GenreController::class, 'likedGenres'])->name('api.genres.liked');
+    Route::post('/genres/{genre}/toggle-like', [GenreController::class, 'toggleLike'])->name('api.genres.toggle-like');
+
+    // Languages
+    Route::get('/languages/liked', [LanguageController::class, 'likedLanguages'])->name('api.languages.liked');
+    Route::post('/languages/{language}/toggle-like', [LanguageController::class, 'toggleLike'])->name('api.languages.toggle-like');
 
     // Artists
     Route::get('/artists/popular', [\App\Http\Controllers\Api\ArtistController::class, 'popular'])->name('api.artists.popular');
@@ -136,9 +141,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
     // Artist profile routes
-    Route::get('/artist-profile/create', [ArtistProfileController::class, 'create'])->name('api.artist-profile.create'); //=>
-    Route::post('/artist-profile', [ArtistProfileController::class, 'store'])->name('api.artist-profile.store'); //=>
+    Route::get('/artist-profile/create', [\App\Http\Controllers\Api\ArtistProfileController::class, 'create'])->name('api.artist-profile.create'); //=>
+    Route::post('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'store'])->name('api.artist-profile.store'); //=>
     Route::get('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'show'])->name('api.artist-profile.show'); //=>
+    Route::put('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update'); //=>
+    Route::patch('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update'); //=>
 
     // Artist Dashboard routes
     Route::prefix('artist')->name('api-artist-dashboard.')->middleware(['artist'])->group(function () {

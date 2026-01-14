@@ -129,5 +129,88 @@ class GenreController extends Controller
             ], 500);
         }
     }
+
+    public function toggleLike(Request $request, Genre $genre)
+    {
+        try {
+            $user = $request->user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 401);
+            }
+
+            // Check if genre exists
+            if (!$genre) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Genre not found',
+                ], 404);
+            }
+
+            // Check if already liked using direct query to be sure
+            $existingLike = DB::table('genre_user')
+                ->where('genre_id', $genre->id)
+                ->where('user_id', $user->id)
+                ->exists();
+
+            if ($existingLike) {
+                // Unlike the genre
+                DB::table('genre_user')
+                    ->where('genre_id', $genre->id)
+                    ->where('user_id', $user->id)
+                    ->delete();
+                $message = 'Genre unliked';
+                $isLiked = false;
+            } else {
+                // Like the genre - insert directly with error handling for unique constraint
+                try {
+                    DB::table('genre_user')->insert([
+                        'genre_id' => $genre->id,
+                        'user_id' => $user->id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $message = 'Genre liked';
+                    $isLiked = true;
+                } catch (\Illuminate\Database\QueryException $e) {
+                    // If duplicate entry (race condition), check again
+                    if ($e->getCode() == 23000) { // Integrity constraint violation
+                        $existingLike = DB::table('genre_user')
+                            ->where('genre_id', $genre->id)
+                            ->where('user_id', $user->id)
+                            ->exists();
+                        if ($existingLike) {
+                            $message = 'Genre already liked';
+                            $isLiked = true;
+                        } else {
+                            throw $e;
+                        }
+                    } else {
+                        throw $e;
+                    }
+                }
+            }
+
+            // Get fresh likes count
+            $likesCount = DB::table('genre_user')->where('genre_id', $genre->id)->count();
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => [
+                    'is_liked' => $isLiked,
+                    'likes_count' => $likesCount,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while toggling like status.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
 }
 

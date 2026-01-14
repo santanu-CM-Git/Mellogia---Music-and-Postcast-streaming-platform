@@ -226,4 +226,15 @@ class User extends Authenticatable
     {
         return $this->likedGenres()->where('genre_id', $genre->id)->exists();
     }
+
+    public function likedLanguages(): BelongsToMany
+    {
+        return $this->belongsToMany(Language::class, 'language_user')
+            ->withTimestamps();
+    }
+
+    public function isLikingLanguage(Language $language): bool
+    {
+        return $this->likedLanguages()->where('language_id', $language->id)->exists();
+    }
 }

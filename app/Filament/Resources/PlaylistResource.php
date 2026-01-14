@@ -33,10 +33,11 @@ class PlaylistResource extends Resource
                     ->required()
                     ->maxLength(255),
                 Forms\Components\Select::make('user_id')
-                    ->relationship('user', 'name')
+                    ->relationship('user', 'name', fn ($query) => $query->whereNotNull('name'))
                     ->required()
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record && $record->name ? $record->name : ($record ? "User #{$record->id}" : 'Unknown User')),
                 Forms\Components\Textarea::make('description')
                     ->maxLength(65535)
                     ->columnSpanFull(),
@@ -78,9 +79,10 @@ class PlaylistResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_public')
                     ->label('Public'),
                 Tables\Filters\SelectFilter::make('user_id')
-                    ->relationship('user', 'name')
+                    ->relationship('user', 'name', fn ($query) => $query->whereNotNull('name'))
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record && $record->name ? $record->name : ($record ? "User #{$record->id}" : 'Unknown User')),
             ])
             ->actions([
                 Actions\EditAction::make(),
