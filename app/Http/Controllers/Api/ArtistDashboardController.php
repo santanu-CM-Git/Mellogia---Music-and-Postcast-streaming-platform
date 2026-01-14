@@ -1,0 +1,1605 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Album;
+use App\Models\ArtistProfile;
+use App\Models\Song;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class ArtistDashboardController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $artist = $user->artistProfile;
+
+        if (!$artist) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You need to create an artist profile first.',
+            ], 400);
+        }
+
+        $stats = $this->getArtistStats($artist);
+        $analytics = $this->getArtistAnalytics($artist);
+
+        $recentSongs = $artist->songs()->latest()->take(5)->get();
+        $recentAlbums = $artist->albums()->latest()->take(5)->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'artist' => $artist,
+                'stats' => $stats,
+                'analytics' => $analytics,
+                'recent_songs' => $recentSongs,
+                'recent_albums' => $recentAlbums,
+            ],
+        ]);
+    }
+
+    // Songs Management
+    public function songs(Request $request)
+    {
+        try {
+            $user = $request->user();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated',
+                ], 401);
+            }
+
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You need to create an artist profile first.',
+                ], 400);
+            }
+
+            $songs = $artist->songs()->with(['album', 'languages'])->latest()->paginate(20);
+
+            // Check if artist has no songs
+            if ($songs->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You have not uploaded any songs yet.',
+                    'data' => $songs,
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $songs,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error fetching artist songs: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching songs.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function songsWithoutAlbum(Request $request)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found. Please create an artist profile first.',
+                ], 400);
+            }
+
+            // Get songs that are not in any album (album_id is null)
+            $songs = $artist->songs()
+                ->whereNull('album_id')
+                ->with(['album', 'languages', 'language', 'genre', 'artist'])
+                ->latest()
+                ->paginate($request->get('per_page', 20));
+
+            return response()->json([
+                'success' => true,
+                'data' => $songs,
+                'message' => 'Songs without album retrieved successfully.',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error fetching songs without album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching songs.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function showSongWithoutAlbum(Request $request, $songId)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found. Please create an artist profile first.',
+                ], 400);
+            }
+
+            // Get song that is not in any album and belongs to the artist
+            $song = $artist->songs()
+                ->whereNull('album_id')
+                ->findOrFail($songId);
+
+            $song->load(['album', 'languages', 'language', 'genre', 'artist']);
+
+            return response()->json([
+                'success' => true,
+                'data' => $song,
+                'message' => 'Song details retrieved successfully.',
+            ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Song not found or song is part of an album.',
+            ], 404);
+        } catch (\Exception $e) {
+            Log::error('Error fetching song without album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'song_id' => $songId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching the song.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function showSong(Request $request, Song $song)
+    {
+        try {
+            $user = $request->user();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated',
+                ], 401);
+            }
+
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You need to create an artist profile first.',
+                ], 400);
+            }
+
+            // Check if song exists
+            if (!$song) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Song not found.',
+                ], 404);
+            }
+
+            // Ensure song belongs to the artist
+            if ($song->artist_id !== $artist->id || $song->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Song not found or you do not have permission to view this song.',
+                ], 404);
+            }
+
+            $song->load(['album', 'languages', 'language', 'genre', 'artist']);
+
+            return response()->json([
+                'success' => true,
+                'data' => $song,
+            ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Song not found.',
+            ], 404);
+        } catch (\Exception $e) {
+            // Log the error for debugging
+            Log::error('Error fetching song: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'song_id' => $song->id ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching the song. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function storeSong(Request $request)
+    {
+        try {
+            $user = $request->user();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated',
+                ], 401);
+            }
+
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found. Please create an artist profile first.',
+                ], 400);
+            }
+
+            // Convert string booleans to actual booleans before validation
+            $request->merge([
+                'explicit' => $this->convertToBoolean($request->input('explicit')),
+                'is_explicit' => $this->convertToBoolean($request->input('is_explicit')),
+                'is_public' => $this->convertToBoolean($request->input('is_public')),
+            ]);
+
+            $validated = $request->validate([
+                'title' => 'required|string|max:255',
+                'artist_name' => 'nullable|string|max:255', // Optional: override artist name
+                'contributors' => 'nullable|array',
+                'contributors.*' => 'nullable|string|max:255',
+                'song_writers' => 'nullable|array',
+                'song_writers.*' => 'nullable|string|max:255',
+                'musicians' => 'nullable|array',
+                'musicians.*' => 'nullable|string|max:255',
+                'album_id' => 'nullable|exists:albums,id',
+                'song_file' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240',
+                'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240', // Backward compatibility
+                'thumbnail' => 'nullable|image|max:2048', // max:2048 is in kilobytes
+                'cover_image' => 'nullable|image|max:2048', // Backward compatibility, max:2048 is in kilobytes
+                'duration' => 'nullable|integer|min:0',
+                'lyrics' => 'nullable|string|max:10000',
+                'details' => 'nullable|string|max:2000',
+                'language' => 'nullable', // Will be converted to language_id
+                'language_id' => 'nullable', // Will be validated after conversion
+                'languages' => 'nullable|array',
+                'languages.*' => 'exists:languages,id',
+                'genre' => 'nullable',
+                'genre_id' => 'nullable', // Will be validated after conversion
+                'explicit' => 'nullable|boolean',
+                'is_explicit' => 'nullable|boolean', // Alternative field name
+                'tags' => 'nullable',
+                'category' => 'nullable|string|max:100',
+                'copyright_info' => 'nullable|string|max:1000',
+                'release_date' => 'nullable|date',
+                'release_time' => 'nullable|date_format:H:i:s',
+                'is_public' => 'nullable|boolean',
+            ]);
+
+            // Handle genre - convert name to ID if needed
+            $genreInput = $validated['genre'] ?? $validated['genre_id'] ?? null;
+            $genreId = null;
+
+            if ($genreInput) {
+                if (is_numeric($genreInput)) {
+                    // It's already an ID, validate it exists
+                    $genre = \App\Models\Genre::find($genreInput);
+                    if (!$genre) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Validation failed.',
+                            'errors' => ['genre' => ['The selected genre is invalid.']],
+                        ], 422);
+                    }
+                    $genreId = $genre->id;
+                } else {
+                    // Try to find genre by name
+                    $genre = \App\Models\Genre::where('name', $genreInput)->first();
+                    if (!$genre) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Validation failed.',
+                            'errors' => ['genre' => ['The selected genre is invalid.']],
+                        ], 422);
+                    }
+                    $genreId = $genre->id;
+                }
+            }
+
+            // Handle language - convert name to ID if needed
+            $languageInput = $validated['language'] ?? $validated['language_id'] ?? null;
+            $languageId = null;
+
+            if ($languageInput) {
+                if (is_numeric($languageInput)) {
+                    // It's already an ID, validate it exists
+                    $language = \App\Models\Language::find($languageInput);
+                    if (!$language) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Validation failed.',
+                            'errors' => ['language' => ['The selected language is invalid.']],
+                        ], 422);
+                    }
+                    $languageId = $language->id;
+                } else {
+                    // Try to find language by name
+                    $language = \App\Models\Language::where('name', $languageInput)->first();
+                    if (!$language) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Validation failed.',
+                            'errors' => ['language' => ['The selected language is invalid.']],
+                        ], 422);
+                    }
+                    $languageId = $language->id;
+                }
+            }
+
+            // Ensure at least one song file is provided
+            $songFile = $request->hasFile('song_file') ? $request->file('song_file') : $request->file('file_path');
+            if (!$songFile) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Song file is required.',
+                ], 422);
+            }
+
+            // Handle tags - can be array or comma-separated string
+            if (isset($validated['tags'])) {
+                if (is_string($validated['tags'])) {
+                    $validated['tags'] = array_map('trim', explode(',', $validated['tags']));
+                }
+                $validated['tags'] = array_filter($validated['tags']); // Remove empty values
+                if (empty($validated['tags'])) {
+                    $validated['tags'] = null;
+                }
+            } else {
+                $validated['tags'] = null;
+            }
+
+            // Verify album belongs to artist
+            if (isset($validated['album_id']) && $validated['album_id']) {
+                $album = Album::find($validated['album_id']);
+                if (!$album) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Album not found.',
+                    ], 404);
+                }
+                if ($album->user_id !== $user->id) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'This album does not belong to you.',
+                    ], 403);
+                }
+            }
+
+            // Determine approval status based on artist type
+            $isPublic = $validated['is_public'] ?? true;
+            $approvalStatus = 'pending';
+
+            // Prime artists: auto-approve if making public
+            if ($user->isPrimeArtist() && $isPublic) {
+                $approvalStatus = 'approved';
+            }
+
+            // Genre ID is already set from validation above
+
+            // Handle explicit - support both 'explicit' and 'is_explicit' field names
+            $isExplicit = $validated['is_explicit'] ?? $validated['explicit'] ?? false;
+
+            // Convert arrays to JSON strings for storage (if they're arrays)
+            $contributors = isset($validated['contributors']) ?
+                (is_array($validated['contributors']) ? json_encode($validated['contributors']) : $validated['contributors']) :
+                null;
+            $songWriters = isset($validated['song_writers']) ?
+                (is_array($validated['song_writers']) ? json_encode($validated['song_writers']) : $validated['song_writers']) :
+                null;
+            $musicians = isset($validated['musicians']) ?
+                (is_array($validated['musicians']) ? json_encode($validated['musicians']) : $validated['musicians']) :
+                null;
+
+            // Auto-determine has_collaborator based on contributor fields
+            $hasCollaborator = !empty($contributors) ||
+                             !empty($songWriters) ||
+                             !empty($musicians);
+
+            // Handle file uploads - support both old and new field names
+            $thumbnail = $request->hasFile('thumbnail') ? $request->file('thumbnail') : $request->file('cover_image');
+
+            // Store files with error handling
+            $filePath = null;
+            $coverImagePath = null;
+
+            try {
+                $filePath = $songFile->store('songs', 'public');
+                if ($thumbnail) {
+                    $coverImagePath = $thumbnail->store('song-covers', 'public');
+                }
+            } catch (\Exception $e) {
+                Log::error('File upload failed: ' . $e->getMessage());
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to upload files. Please try again.',
+                    'error' => config('app.debug') ? $e->getMessage() : null,
+                ], 500);
+            }
+
+            // Create song record
+            $song = Song::create([
+                'title' => $validated['title'],
+                'artist_id' => $artist->id,
+                'album_id' => $validated['album_id'] ?? null,
+                'user_id' => $user->id,
+                'file_path' => $filePath,
+                'cover_image' => $coverImagePath,
+                'duration' => $validated['duration'] ?? 0,
+                'lyrics' => $validated['lyrics'] ?? null,
+                'details' => $validated['details'] ?? null,
+                'language_id' => $languageId,
+                'tags' => $validated['tags'],
+                'category' => $validated['category'] ?? null,
+                'genre_id' => $genreId,
+                'is_explicit' => $isExplicit,
+                'has_collaborator' => $hasCollaborator,
+                'contributors' => $contributors,
+                'song_writers' => $songWriters,
+                'musicians' => $musicians,
+                'copyright_info' => $validated['copyright_info'] ?? null,
+                'release_date' => $validated['release_date'] ?? null,
+                'release_time' => $validated['release_time'] ?? null,
+                'is_public' => $isPublic,
+                'approval_status' => $approvalStatus,
+                'plays_count' => 0,
+            ]);
+
+            // Sync languages if provided
+            if (!empty($validated['languages'])) {
+                try {
+                    $song->languages()->sync($validated['languages']);
+                } catch (\Exception $e) {
+                    Log::warning('Failed to sync languages for song: ' . $e->getMessage());
+                }
+            }
+
+            // Load relationships for response
+            $song->load(['languages', 'language', 'genre', 'artist', 'album']);
+
+            $message = $approvalStatus === 'approved'
+                ? 'Song uploaded and approved successfully! It is now public.'
+                : 'Song uploaded successfully! It will be reviewed by admin before going public.';
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $song,
+            ], 201);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Validation errors are automatically handled by Laravel
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            // Log the error for debugging
+            Log::error('Error uploading song: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while uploading the song. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function updateSong(Request $request, $songId)
+    {
+        try {
+            $user = $request->user();
+
+            // Get song by ID (explicit handling for route model binding issues)
+            $song = Song::findOrFail($songId);
+
+            // Verify ownership
+            if ($song->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only edit your own songs.',
+                ], 403);
+            }
+
+            // Get all input data
+            $input = $request->all();
+
+            // Return error if no data provided
+            if (empty($input)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No data provided to update.',
+                ], 422);
+            }
+
+            // Prepare validation rules based on provided fields (PATCH - only validate what's sent)
+            $rules = [];
+
+            if (isset($input['title'])) {
+                $rules['title'] = 'required|string|max:255|min:1';
+            }
+            if (isset($input['album_id'])) {
+                $rules['album_id'] = 'nullable|exists:albums,id';
+            }
+            if (isset($input['duration'])) {
+                $rules['duration'] = 'nullable|integer|min:0';
+            }
+            if (isset($input['lyrics'])) {
+                $rules['lyrics'] = 'nullable|string|max:10000';
+            }
+            if (isset($input['details'])) {
+                $rules['details'] = 'nullable|string|max:2000';
+            }
+            if (isset($input['language_id'])) {
+                $rules['language_id'] = 'nullable|exists:languages,id';
+            }
+            if (isset($input['genre_id'])) {
+                $rules['genre_id'] = 'nullable|exists:genres,id';
+            }
+            if (isset($input['category'])) {
+                $rules['category'] = 'nullable|string|max:100';
+            }
+            if (isset($input['copyright_info'])) {
+                $rules['copyright_info'] = 'nullable|string|max:1000';
+            }
+            if (isset($input['release_date'])) {
+                $rules['release_date'] = 'nullable|date';
+            }
+            if (isset($input['release_time'])) {
+                $rules['release_time'] = 'nullable|date_format:H:i:s';
+            }
+            if (isset($input['is_public'])) {
+                $rules['is_public'] = 'nullable|boolean';
+            }
+            if (isset($input['is_explicit'])) {
+                $rules['is_explicit'] = 'nullable|boolean';
+            }
+            if (isset($input['contributors'])) {
+                $rules['contributors'] = 'nullable|array';
+                $rules['contributors.*'] = 'nullable|string|max:255';
+            }
+            if (isset($input['song_writers'])) {
+                $rules['song_writers'] = 'nullable|array';
+                $rules['song_writers.*'] = 'nullable|string|max:255';
+            }
+            if (isset($input['musicians'])) {
+                $rules['musicians'] = 'nullable|array';
+                $rules['musicians.*'] = 'nullable|string|max:255';
+            }
+            if (isset($input['tags'])) {
+                $rules['tags'] = 'nullable';
+            }
+            if ($request->hasFile('song_file')) {
+                $rules['song_file'] = 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240';
+            }
+            if ($request->hasFile('cover_image')) {
+                $rules['cover_image'] = 'nullable|image|max:2048';
+            }
+            if (isset($input['languages'])) {
+                $rules['languages'] = 'nullable|array';
+                $rules['languages.*'] = 'exists:languages,id';
+            }
+
+            // Convert boolean strings
+            if (isset($input['is_public'])) {
+                $request->merge(['is_public' => $this->convertToBoolean($input['is_public'])]);
+            }
+            if (isset($input['is_explicit'])) {
+                $request->merge(['is_explicit' => $this->convertToBoolean($input['is_explicit'])]);
+            }
+
+            $validated = $request->validate($rules);
+
+            // Prepare update data - only include fields that are actually in the request
+            $updateData = [];
+
+            // Handle album_id with ownership check
+            if (isset($validated['album_id'])) {
+                if ($validated['album_id']) {
+                    $album = Album::find($validated['album_id']);
+                    if (!$album || $album->user_id !== $user->id) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Invalid album or album does not belong to you.',
+                        ], 422);
+                    }
+                }
+                $updateData['album_id'] = $validated['album_id'];
+            }
+
+            // Handle simple fields (only if present in validated)
+            $simpleFields = [
+                'title', 'duration', 'lyrics', 'details', 'language_id',
+                'genre_id', 'category', 'copyright_info', 'release_date',
+                'release_time', 'is_public', 'is_explicit'
+            ];
+
+            foreach ($simpleFields as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $updateData[$field] = $validated[$field];
+                }
+            }
+
+            // Handle tags
+            if (isset($validated['tags'])) {
+                $tags = $validated['tags'];
+                if (is_string($tags)) {
+                    $tags = array_map('trim', explode(',', $tags));
+                }
+                $tags = is_array($tags) ? array_filter($tags) : null;
+                $updateData['tags'] = !empty($tags) ? $tags : null;
+            }
+
+            // Handle collaborator fields - Auto-determine has_collaborator based on provided fields
+            // Get current values if not provided in request
+            $contributors = isset($validated['contributors']) ?
+                (is_array($validated['contributors']) ? json_encode($validated['contributors']) : $validated['contributors']) :
+                $song->contributors;
+            $songWriters = isset($validated['song_writers']) ?
+                (is_array($validated['song_writers']) ? json_encode($validated['song_writers']) : $validated['song_writers']) :
+                $song->song_writers;
+            $musicians = isset($validated['musicians']) ?
+                (is_array($validated['musicians']) ? json_encode($validated['musicians']) : $validated['musicians']) :
+                $song->musicians;
+
+            // Update collaborator fields if provided in request
+            if (isset($validated['contributors'])) {
+                $updateData['contributors'] = $contributors;
+            }
+            if (isset($validated['song_writers'])) {
+                $updateData['song_writers'] = $songWriters;
+            }
+            if (isset($validated['musicians'])) {
+                $updateData['musicians'] = $musicians;
+            }
+
+            // Auto-determine has_collaborator based on final values
+            $hasCollaborator = !empty($contributors) || !empty($songWriters) || !empty($musicians);
+
+            // Always update has_collaborator based on actual data
+            if (isset($validated['contributors']) || isset($validated['song_writers']) || isset($validated['musicians'])) {
+                $updateData['has_collaborator'] = $hasCollaborator;
+
+                // If has_collaborator is false, clear all collaborator fields
+                if (!$hasCollaborator) {
+                    $updateData['contributors'] = null;
+                    $updateData['song_writers'] = null;
+                    $updateData['musicians'] = null;
+                }
+            }
+
+            // Handle file uploads
+            if ($request->hasFile('song_file')) {
+                try {
+                    if ($song->file_path) {
+                        Storage::disk('public')->delete($song->file_path);
+                    }
+                    $updateData['file_path'] = $request->file('song_file')->store('songs', 'public');
+                } catch (\Exception $e) {
+                    Log::error('Song file upload failed: ' . $e->getMessage());
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload song file.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            if ($request->hasFile('cover_image')) {
+                try {
+                    if ($song->cover_image) {
+                        Storage::disk('public')->delete($song->cover_image);
+                    }
+                    $updateData['cover_image'] = $request->file('cover_image')->store('song-covers', 'public');
+                } catch (\Exception $e) {
+                    Log::error('Cover image upload failed: ' . $e->getMessage());
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload cover image.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            // Update the song
+            if (!empty($updateData)) {
+                $song->update($updateData);
+            }
+
+            // Sync languages if provided
+            if (isset($validated['languages'])) {
+                $song->languages()->sync($validated['languages']);
+            }
+
+            // Load relationships
+            $song->load(['languages', 'language', 'genre', 'artist', 'album']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Song updated successfully!',
+                'data' => $song->fresh(['languages', 'language', 'genre', 'artist', 'album']),
+            ]);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Song not found.',
+            ], 404);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Error updating song: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'song_id' => $songId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while updating the song.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function destroySong(Request $request, $songId)
+    {
+        try {
+            $user = $request->user();
+
+            // Get song by ID
+            $song = Song::findOrFail($songId);
+
+            // Ensure song belongs to artist
+            if ($song->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only delete your own songs.',
+                ], 403);
+            }
+
+            // Check if already soft deleted
+            if ($song->trashed()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Song is already deleted.',
+                ], 404);
+            }
+
+            // Soft delete the song (files are kept for potential restore)
+            $song->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Song deleted successfully!',
+            ]);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Song not found.',
+            ], 404);
+        } catch (\Exception $e) {
+            Log::error('Error deleting song: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'song_id' => $songId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while deleting the song.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function toggleSongPublic(Request $request, Song $song)
+    {
+        $user = $request->user();
+
+        // Ensure song belongs to artist
+        if ($song->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only toggle your own songs.',
+            ], 403);
+        }
+
+        $isPublic = !$song->is_public;
+
+        // If song is already approved, just toggle public/private without changing approval
+        if ($song->approval_status === 'approved') {
+            $song->update([
+                'is_public' => $isPublic,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'is_public' => $song->is_public,
+                'approval_status' => $song->approval_status,
+                'message' => $isPublic ? 'Song is now public.' : 'Song is now private.'
+            ]);
+        }
+
+        // Handle approval status when making public (for non-approved songs)
+        if ($isPublic) {
+            // If making public, check if prime artist
+            if ($user->isPrimeArtist()) {
+                $song->update([
+                    'is_public' => true,
+                    'approval_status' => 'approved',
+                ]);
+            } else {
+                // Normal artist: set to pending
+                $song->update([
+                    'is_public' => true,
+                    'approval_status' => 'pending',
+                ]);
+            }
+        } else {
+            // Making private - just update is_public, keep approval status
+            $song->update([
+                'is_public' => false,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_public' => $song->is_public,
+            'approval_status' => $song->approval_status,
+            'message' => $isPublic
+                ? ($user->isPrimeArtist() ? 'Song is now public and approved!' : 'Song is now public, pending admin approval.')
+                : 'Song is now private.'
+        ]);
+    }
+
+    // Albums Management
+    public function albums(Request $request)
+    {
+        $user = $request->user();
+        $artist = $user->artistProfile;
+        $albums = $artist->albums()->withCount('songs')->latest()->paginate(20);
+
+        return response()->json([
+            'success' => true,
+            'data' => $albums,
+        ]);
+    }
+
+    public function showAlbum(Request $request, Album $album)
+    {
+        $user = $request->user();
+
+        // Ensure album belongs to artist
+        if ($album->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only view your own albums.',
+            ], 403);
+        }
+
+        $album->load(['songs', 'artist']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $album,
+        ]);
+    }
+
+    public function storeAlbum(Request $request)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found. Please create an artist profile first.',
+                ], 400);
+            }
+
+            // Convert string boolean to actual boolean
+            $request->merge([
+                'is_public' => $this->convertToBoolean($request->input('is_public')),
+            ]);
+
+            $validated = $request->validate([
+                'title' => 'required|string|max:255',
+                'description' => 'nullable|string|max:2000',
+                'cover_image' => 'nullable|image|max:2048',
+                'release_date' => 'nullable|date',
+                'is_public' => 'nullable|boolean',
+                'song_ids' => 'nullable|array',
+                'song_ids.*' => 'integer|exists:songs,id',
+            ]);
+
+            // Determine approval status - auto-approve all albums
+            $isPublic = $validated['is_public'] ?? true; // Default to true like songs
+            $approvalStatus = 'approved'; // Auto-approve all albums
+
+            // Handle file upload with error handling
+            $coverImagePath = null;
+            if ($request->hasFile('cover_image')) {
+                try {
+                    $coverImagePath = $request->file('cover_image')->store('albums', 'public');
+                } catch (\Exception $e) {
+                    Log::error('Album cover image upload failed: ' . $e->getMessage());
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload cover image. Please try again.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            // Create album record
+            $album = Album::create([
+                'title' => $validated['title'],
+                'artist_id' => $artist->id,
+                'user_id' => $user->id,
+                'description' => $validated['description'] ?? null,
+                'cover_image' => $coverImagePath,
+                'release_date' => $validated['release_date'] ?? null,
+                'is_public' => $isPublic,
+                'approval_status' => $approvalStatus,
+            ]);
+
+            // Handle linking existing songs (song_ids)
+            if (!empty($validated['song_ids'])) {
+                $songIds = $validated['song_ids'];
+
+                // Verify all songs belong to the artist
+                $songs = Song::whereIn('id', $songIds)
+                    ->where('user_id', $user->id)
+                    ->get();
+
+                if ($songs->count() !== count($songIds)) {
+                    // Rollback album creation
+                    $album->delete();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Some songs do not belong to you or do not exist.',
+                    ], 403);
+                }
+
+                // Update album_id for existing songs
+                Song::whereIn('id', $songIds)
+                    ->where('user_id', $user->id)
+                    ->update(['album_id' => $album->id]);
+            }
+
+            // Load relationships for response
+            $album->load(['artist', 'user', 'songs']);
+
+            $message = 'Album created and approved successfully! It is now public.';
+
+            $songsCount = $album->songs()->count();
+            if ($songsCount > 0) {
+                $message .= ' ' . $songsCount . ' song(s) added to album.';
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => $album->load(['artist', 'user', 'songs' => function($query) {
+                    $query->with(['album', 'languages', 'language', 'genre', 'artist']);
+                }]),
+            ], 201);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Validation errors are automatically handled by Laravel
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Database errors
+            Log::error('Database error creating album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'input' => $request->except(['cover_image']),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Database error occurred while creating the album.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        } catch (\Exception $e) {
+            // Log the error for debugging
+            Log::error('Error creating album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'input' => $request->except(['cover_image']),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while creating the album. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function updateAlbum(Request $request, $albumId)
+    {
+        try {
+            $user = $request->user();
+
+            // Get album by ID (explicit handling for route model binding issues)
+            $album = Album::findOrFail($albumId);
+
+            // Verify ownership
+            if ($album->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only edit your own albums.',
+                ], 403);
+            }
+
+            // Get all input data
+            $input = $request->all();
+
+            // Return error if no data provided
+            if (empty($input)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No data provided to update.',
+                ], 422);
+            }
+
+            // Prepare validation rules based on provided fields (PATCH - only validate what's sent)
+            $rules = [];
+
+            if (isset($input['title'])) {
+                $rules['title'] = 'required|string|max:255|min:1';
+            }
+            if (isset($input['description'])) {
+                $rules['description'] = 'nullable|string|max:2000';
+            }
+            if (isset($input['release_date'])) {
+                $rules['release_date'] = 'nullable|date';
+            }
+            if (isset($input['is_public'])) {
+                $rules['is_public'] = 'nullable|boolean';
+            }
+            if ($request->hasFile('cover_image')) {
+                $rules['cover_image'] = 'nullable|image|max:2048';
+            }
+
+            // Convert boolean strings
+            if (isset($input['is_public'])) {
+                $request->merge(['is_public' => $this->convertToBoolean($input['is_public'])]);
+            }
+
+            $validated = $request->validate($rules);
+
+            // Prepare update data - only include fields that are actually in the request
+            $updateData = [];
+
+            // Handle simple fields (only if present in validated)
+            $simpleFields = ['title', 'description', 'release_date', 'is_public'];
+
+            foreach ($simpleFields as $field) {
+                if (array_key_exists($field, $validated)) {
+                    $updateData[$field] = $validated[$field];
+                }
+            }
+
+            // Handle file upload
+            if ($request->hasFile('cover_image')) {
+                try {
+                    // Delete old cover
+                    if ($album->cover_image) {
+                        Storage::disk('public')->delete($album->cover_image);
+                    }
+                    $updateData['cover_image'] = $request->file('cover_image')->store('albums', 'public');
+                } catch (\Exception $e) {
+                    Log::error('Cover image upload failed: ' . $e->getMessage());
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload cover image.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            // Always set approval status to approved when updating
+            $updateData['approval_status'] = 'approved';
+
+            // Update the album
+            if (!empty($updateData)) {
+                $album->update($updateData);
+            }
+
+            // Load relationships
+            $album->load(['artist', 'user']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Album updated successfully!',
+                'data' => $album->fresh(['artist', 'user']),
+            ]);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Album not found.',
+            ], 404);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Error updating album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'album_id' => $albumId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while updating the album.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function addSongsToAlbum(Request $request, $albumId)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found. Please create an artist profile first.',
+                ], 400);
+            }
+
+            // Get album and verify ownership
+            $album = Album::findOrFail($albumId);
+
+            if ($album->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only add songs to your own albums.',
+                ], 403);
+            }
+
+            // Validate request
+            $validated = $request->validate([
+                'song_ids' => 'required|array|min:1',
+                'song_ids.*' => 'required|integer|exists:songs,id',
+            ]);
+
+            $songIds = $validated['song_ids'];
+
+            // Verify all songs belong to the artist
+            $songs = Song::whereIn('id', $songIds)
+                ->where('user_id', $user->id)
+                ->get();
+
+            if ($songs->count() !== count($songIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Some songs do not belong to you or do not exist.',
+                ], 403);
+            }
+
+            // Update album_id for all songs
+            $updatedCount = Song::whereIn('id', $songIds)
+                ->where('user_id', $user->id)
+                ->update(['album_id' => $albumId]);
+
+            // Reload songs with relationships
+            $updatedSongs = Song::whereIn('id', $songIds)
+                ->with(['album', 'languages', 'language', 'genre', 'artist'])
+                ->get();
+
+            return response()->json([
+                'success' => true,
+                'message' => $updatedCount . ' song(s) added to album successfully!',
+                'data' => [
+                    'album_id' => $albumId,
+                    'album_title' => $album->title,
+                    'songs_added' => $updatedCount,
+                    'songs' => $updatedSongs,
+                ],
+            ]);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Album not found.',
+            ], 404);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Error adding songs to album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'album_id' => $albumId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while adding songs to album.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function destroyAlbum(Request $request, $albumId)
+    {
+        try {
+            $user = $request->user();
+
+            // Get album by ID
+            $album = Album::findOrFail($albumId);
+
+            // Verify ownership
+            if ($album->user_id !== $user->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only delete your own albums.',
+                ], 403);
+            }
+
+            // Check if already soft deleted
+            if ($album->trashed()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Album is already deleted.',
+                ], 404);
+            }
+
+            // Soft delete the album (cover image is kept for potential restore)
+            $album->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Album deleted successfully!',
+            ]);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Album not found.',
+            ], 404);
+        } catch (\Exception $e) {
+            Log::error('Error deleting album: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'album_id' => $albumId ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while deleting the album.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function toggleAlbumPublic(Request $request, Album $album)
+    {
+        $user = $request->user();
+
+        // Ensure album belongs to artist
+        if ($album->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only toggle your own albums.',
+            ], 403);
+        }
+
+        $isPublic = !$album->is_public;
+
+        // If album is already approved, just toggle public/private without changing approval
+        if ($album->approval_status === 'approved') {
+            $album->update([
+                'is_public' => $isPublic,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'is_public' => $album->is_public,
+                'approval_status' => $album->approval_status,
+                'message' => $isPublic ? 'Album is now public.' : 'Album is now private.'
+            ]);
+        }
+
+        // Handle approval status when making public (for non-approved albums)
+        if ($isPublic) {
+            // If making public, check if prime artist
+            if ($user->isPrimeArtist()) {
+                $album->update([
+                    'is_public' => true,
+                ]);
+            } else {
+                // Normal artist: set to pending
+                $album->update([
+                    'is_public' => true,
+                ]);
+            }
+        } else {
+            // Making private - just update is_public, keep approval status
+            $album->update([
+                'is_public' => false,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'is_public' => $album->is_public,
+            'approval_status' => $album->approval_status,
+            'message' => $isPublic
+                ? ($user->isPrimeArtist() ? 'Album is now public and approved!' : 'Album is now public, pending admin approval.')
+                : 'Album is now private.'
+        ]);
+    }
+
+    /**
+     * Get comprehensive artist statistics
+     */
+    private function getArtistStats($artist)
+    {
+        $songs = $artist->songs();
+        $albums = $artist->albums();
+
+        return [
+            'songs_count' => $songs->count(),
+            'albums_count' => $albums->count(),
+            'total_plays' => $songs->sum('plays_count'),
+            'public_songs' => $songs->where('is_public', true)->where('approval_status', 'approved')->count(),
+            'pending_songs' => $songs->where('approval_status', 'pending')->count(),
+            'rejected_songs' => $songs->where('approval_status', 'rejected')->count(),
+            'private_songs' => $songs->where('is_public', false)->count(),
+            'public_albums' => $albums->where('is_public', true)->where('approval_status', 'approved')->count(),
+            'pending_albums' => $albums->where('approval_status', 'pending')->count(),
+            'total_likes' => $songs->withCount('likedBy')->get()->sum('liked_by_count'),
+            'total_followers' => $artist->followersCount(),
+            'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
+        ];
+    }
+
+    /**
+     * Get detailed artist analytics
+     */
+    private function getArtistAnalytics($artist)
+    {
+        $songs = $artist->songs()->with(['album', 'languages'])->get();
+
+        // Top performing songs
+        $topSongs = $songs->sortByDesc('plays_count')->take(10)->map(function($song) {
+            return [
+                'id' => $song->id,
+                'title' => $song->title,
+                'plays_count' => $song->plays_count,
+                'likes_count' => $song->likesCount(),
+                'album' => $song->album ? $song->album->title : null,
+                'is_public' => $song->is_public,
+                'approval_status' => $song->approval_status,
+            ];
+        })->values();
+
+        // Most liked songs
+        $mostLikedSongs = $songs->map(function($song) {
+            return [
+                'id' => $song->id,
+                'title' => $song->title,
+                'likes_count' => $song->likesCount(),
+                'plays_count' => $song->plays_count,
+            ];
+        })->sortByDesc('likes_count')->take(10)->values();
+
+        // Songs by status
+        $songsByStatus = [
+            'approved' => $songs->where('approval_status', 'approved')->count(),
+            'pending' => $songs->where('approval_status', 'pending')->count(),
+            'rejected' => $songs->where('approval_status', 'rejected')->count(),
+        ];
+
+        // Songs by language
+        $songsByLanguage = [];
+        foreach ($songs as $song) {
+            foreach ($song->languages as $language) {
+                if (!isset($songsByLanguage[$language->name])) {
+                    $songsByLanguage[$language->name] = 0;
+                }
+                $songsByLanguage[$language->name]++;
+            }
+        }
+        arsort($songsByLanguage);
+
+        // Recent activity (last 30 days)
+        $recentSongs = $songs->where('created_at', '>=', now()->subDays(30))->count();
+        $recentPlays = $songs->sum(function($song) {
+            // This is a simplified calculation - in a real app you'd track plays with timestamps
+            return $song->plays_count;
+        });
+
+        // Albums analytics
+        $albums = $artist->albums()->with('songs')->get();
+        $albumsWithStats = $albums->map(function($album) {
+            return [
+                'id' => $album->id,
+                'title' => $album->title,
+                'songs_count' => $album->songs()->count(),
+                'total_plays' => $album->songs()->sum('plays_count'),
+                'is_public' => $album->is_public,
+                'approval_status' => $album->approval_status,
+            ];
+        })->sortByDesc('total_plays')->values();
+
+        return [
+            'top_songs' => $topSongs,
+            'most_liked_songs' => $mostLikedSongs,
+            'songs_by_status' => $songsByStatus,
+            'songs_by_language' => $songsByLanguage,
+            'recent_activity' => [
+                'songs_uploaded_last_30_days' => $recentSongs,
+                'total_plays' => $recentPlays,
+            ],
+            'albums_analytics' => $albumsWithStats,
+            'engagement' => [
+                'total_followers' => $artist->followersCount(),
+                'total_likes' => $songs->sum(function($song) {
+                    return $song->likesCount();
+                }),
+                'total_plays' => $songs->sum('plays_count'),
+                'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
+            ],
+        ];
+    }
+
+    /**
+     * Convert string boolean values to actual boolean
+     */
+    private function convertToBoolean($value)
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            $value = strtolower(trim($value));
+            return in_array($value, ['true', '1', 'yes', 'on'], true);
+        }
+
+        if (is_numeric($value)) {
+            return (bool) $value;
+        }
+
+        return (bool) $value;
+    }
+
+    public function followers(Request $request)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found.',
+                ], 404);
+            }
+
+            // Get the artist's followers with pagination
+            $query = $artist->followers();
+
+            // Search functionality
+            if ($request->has('search') && $request->search) {
+                $search = $request->search;
+                $query->where(function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%");
+                });
+            }
+
+            // Sort functionality
+            $sortBy = $request->get('sort_by', 'created_at');
+            $sortOrder = $request->get('sort_order', 'desc');
+
+            $allowedSortFields = ['name', 'email', 'created_at'];
+            if (in_array($sortBy, $allowedSortFields)) {
+                $query->orderBy($sortBy, $sortOrder);
+            } else {
+                $query->orderBy('artist_user.created_at', 'desc');
+            }
+
+            $followers = $query->paginate($request->get('per_page', 20));
+
+            // Transform the data to include only necessary fields
+            $followers->getCollection()->transform(function($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'followed_at' => $user->pivot->created_at ?? null,
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => $followers,
+                'meta' => [
+                    'total_followers' => $artist->followersCount(),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error fetching followers: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching followers.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+}
+
+
