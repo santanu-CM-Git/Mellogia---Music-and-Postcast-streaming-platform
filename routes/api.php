@@ -37,7 +37,7 @@ Route::post('/send-otp', [AuthController::class, 'sendOtp'])->name('api.send-otp
 Route::post('/login', [AuthController::class, 'login'])->name('api.login');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum')->name('api.logout');
 Route::get('/user', [AuthController::class, 'user'])->middleware('auth:sanctum')->name('api.user');
-Route::put('/user/update-name', [AuthController::class, 'updateName'])->middleware('auth:sanctum')->name('api.user.update-name');
+Route::post('/user/profile-update', [AuthController::class, 'updateProfile'])->middleware('auth:sanctum')->name('api.profile-update');
 
 // Google OAuth routes
 Route::get('/auth/google', [AuthController::class, 'googleRedirect'])->name('api.google.login');
@@ -144,12 +144,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/artist-profile/create', [\App\Http\Controllers\Api\ArtistProfileController::class, 'create'])->name('api.artist-profile.create'); //=>
     Route::post('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'store'])->name('api.artist-profile.store'); //=>
     Route::get('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'show'])->name('api.artist-profile.show'); //=>
-    Route::put('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update'); //=>
-    Route::patch('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update'); //=>
+    Route::post('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update');
 
     // Artist Dashboard routes
     Route::prefix('artist')->name('api-artist-dashboard.')->middleware(['artist'])->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'index'])->name('index');
+
+        // Podcast routes
+        Route::post('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'store'])->name('podcasts.store');
 
         // Songs routes
         Route::get('/songs', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'songs'])->name('songs'); //=>

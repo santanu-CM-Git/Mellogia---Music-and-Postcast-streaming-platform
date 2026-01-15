@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -24,6 +25,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'profile_pic',
+        'cover_photo',
         'subscription_id',
         'subscription_expires_at',
         'trial_ends_at',
@@ -214,6 +217,42 @@ class User extends Authenticatable
             ->withPivot('played_at')
             ->withTimestamps()
             ->orderByPivot('played_at', 'desc');
+    }
+
+    /**
+     * Get the full URL for the profile_pic attribute
+     */
+    public function getProfilePicAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+        $path = ltrim($value, '/');
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
+        }
+        return asset('storage/' . $path);
+    }
+
+    /**
+     * Get the full URL for the cover_photo attribute
+     */
+    public function getCoverPhotoAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+        $path = ltrim($value, '/');
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
+        }
+        return asset('storage/' . $path);
     }
 
     public function likedGenres(): BelongsToMany

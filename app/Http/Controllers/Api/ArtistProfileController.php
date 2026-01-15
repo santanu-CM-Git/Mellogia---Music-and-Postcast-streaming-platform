@@ -178,64 +178,14 @@ class ArtistProfileController extends Controller
                 ], 404);
             }
 
-            // Handle form-data with PUT/PATCH - PHP doesn't populate $_POST for PUT/PATCH
-            // So Laravel's $request->all() will be empty, we need to parse manually
-            $input = $request->all();
-
-            // If input is empty and this is a PUT/PATCH request, manually parse form-data
-            if (empty($input) && in_array($request->method(), ['PUT', 'PATCH'])) {
-                $contentType = $request->header('Content-Type', '');
-
-                if (str_contains($contentType, 'multipart/form-data')) {
-                    // Parse multipart/form-data manually
-                    $rawContent = file_get_contents('php://input');
-
-                    // Extract boundary from Content-Type header
-                    if (preg_match('/boundary=(.*)$/i', $contentType, $matches)) {
-                        $boundary = '--' . trim($matches[1]);
-                        $parts = explode($boundary, $rawContent);
-
-                        $parsedData = [];
-                        foreach ($parts as $part) {
-                            $part = trim($part);
-
-                            // Skip empty parts and closing boundary
-                            if (empty($part) || $part === '--') {
-                                continue;
-                            }
-
-                            // Extract field name
-                            if (preg_match('/name="([^"]+)"/', $part, $nameMatch)) {
-                                $fieldName = $nameMatch[1];
-
-                                // Skip file fields (they're handled by hasFile())
-                                if (preg_match('/filename="([^"]+)"/', $part)) {
-                                    continue;
-                                }
-
-                                // Extract field value (content after headers)
-                                // Headers end with \r\n\r\n, value is before the next boundary or end
-                                if (preg_match('/\r\n\r\n(.*?)(?:\r\n--|$)/s', $part, $valueMatch)) {
-                                    $parsedData[$fieldName] = trim($valueMatch[1]);
-                                }
-                            }
-                        }
-
-                        // Merge parsed data into request
-                        if (!empty($parsedData)) {
-                            $request->merge($parsedData);
-                            $input = array_merge($input, $parsedData);
-                        }
-                    }
-                }
-            }
-
             // Check if we have any data to update
+            $hasArtistName = $request->has('artist_name') && !empty($request->input('artist_name'));
+            $hasBio = $request->has('bio');
             $hasImage = $request->hasFile('image');
             $hasCoverPhoto = $request->hasFile('cover_photo');
-            $hasTextData = $request->has('artist_name') || $request->has('bio') || !empty($input);
 
-            if (!$hasTextData && !$hasImage && !$hasCoverPhoto) {
+            // At least one field must be provided
+            if (!$hasArtistName && !$hasBio && !$hasImage && !$hasCoverPhoto) {
                 return response()->json([
                     'success' => false,
                     'message' => 'No data provided to update.',
@@ -244,21 +194,21 @@ class ArtistProfileController extends Controller
 
             // Build validation rules dynamically
             $rules = [];
-            if ($request->has('artist_name')) {
+            if ($hasArtistName) {
                 $rules['artist_name'] = 'required|string|max:255';
             }
-            if ($request->has('bio')) {
-                $rules['bio'] = 'nullable|string|max:2000';
+            if ($hasBio) {
+                $rules['bio'] = 'nullable|string';
             }
             if ($hasImage) {
-                $rules['image'] = 'nullable|image|max:2048';
+                $rules['image'] = 'nullable|image';
             }
             if ($hasCoverPhoto) {
-                $rules['cover_photo'] = 'nullable|image|max:2048';
+                $rules['cover_photo'] = 'nullable|image';
             }
 
             // Validate
-            $validated = !empty($rules) ? $request->validate($rules) : [];
+            $validated = $request->validate($rules);
 
             // Prepare update data
             $updateData = [];

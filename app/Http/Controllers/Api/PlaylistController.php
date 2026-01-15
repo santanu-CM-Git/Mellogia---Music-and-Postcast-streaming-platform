@@ -42,6 +42,13 @@ class PlaylistController extends Controller
 
         $playlists = $query->paginate($request->get('per_page', 20));
 
+        // Transform playlists to ensure cover_image is full URL
+        $playlists->getCollection()->transform(function($playlist) {
+            $playlistArray = $playlist->toArray();
+            $playlistArray['cover_image'] = $playlist->cover_image;
+            return $playlistArray;
+        });
+
         return response()->json([
             'success' => true,
             'data' => $playlists,
@@ -68,8 +75,8 @@ class PlaylistController extends Controller
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'description' => 'nullable|string|max:2000',
-                'cover_image' => 'nullable|image|max:2048',
+                'description' => 'nullable|string',
+                'cover_image' => 'nullable|image',
                 'is_public' => 'nullable|boolean',
             ]);
 
@@ -84,10 +91,13 @@ class PlaylistController extends Controller
 
             $playlist->loadCount('songs');
 
+            // Ensure cover_image is full URL
+            $playlistData = $playlist->toArray();
+
             return response()->json([
                 'success' => true,
                 'message' => 'Playlist created successfully!',
-                'data' => $playlist,
+                'data' => $playlistData,
             ], 201);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -153,13 +163,16 @@ class PlaylistController extends Controller
             // Get user's liked song IDs for efficient checking
             $likedSongIds = $user ? $user->likedSongs()->pluck('songs.id')->toArray() : [];
 
+            // Get cover_image URL - access attribute to trigger accessor
+            $coverImageUrl = $playlist->cover_image;
+
             return response()->json([
                 'success' => true,
                 'data' => [
                     'id' => $playlist->id,
                     'name' => $playlist->name,
                     'description' => $playlist->description,
-                    'cover_image' => $playlist->cover_image,
+                    'cover_image' => $coverImageUrl,
                     'is_public' => $playlist->is_public,
                     'songs_count' => $songsCount,
                     'created_at' => $playlist->created_at,
@@ -236,24 +249,30 @@ class PlaylistController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string|max:2000',
-            'cover_image' => 'nullable|image|max:2048',
+            'description' => 'nullable|string',
+            'cover_image' => 'nullable|image',
             'is_public' => 'boolean',
         ]);
 
         if ($request->hasFile('cover_image')) {
-            if ($playlist->cover_image) {
-                Storage::disk('public')->delete($playlist->cover_image);
+            $oldCoverImage = $playlist->getRawOriginal('cover_image');
+            if ($oldCoverImage) {
+                Storage::disk('public')->delete($oldCoverImage);
             }
             $validated['cover_image'] = $request->file('cover_image')->store('playlists', 'public');
         }
 
         $playlist->update($validated);
+        $playlist->refresh();
+
+        // Ensure cover_image is full URL
+        $playlistData = $playlist->toArray();
+        $playlistData['cover_image'] = $playlist->cover_image;
 
         return response()->json([
             'success' => true,
             'message' => 'Playlist updated successfully!',
-            'data' => $playlist,
+            'data' => $playlistData,
         ]);
     }
 
