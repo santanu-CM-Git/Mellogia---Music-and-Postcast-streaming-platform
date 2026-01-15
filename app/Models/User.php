@@ -138,7 +138,7 @@ class User extends Authenticatable
         }
 
         // Check if user has an active paid subscription
-        return $this->subscription_id && 
+        return $this->subscription_id &&
                ($this->subscription_expires_at === null || $this->subscription_expires_at->isFuture());
     }
 
@@ -209,6 +209,34 @@ class User extends Authenticatable
     public function isLikingAlbum(Album $album): bool
     {
         return $this->likedAlbums()->where('album_id', $album->id)->exists();
+    }
+
+    public function likedPodcasts(): BelongsToMany
+    {
+        return $this->belongsToMany(Podcast::class, 'podcast_user')
+            ->withTimestamps();
+    }
+
+    public function isLikingPodcast(Podcast $podcast): bool
+    {
+        return $this->likedPodcasts()->where('podcast_id', $podcast->id)->exists();
+    }
+
+    public function purchasedPodcasts(): BelongsToMany
+    {
+        return $this->belongsToMany(Podcast::class, 'podcast_purchases', 'user_id', 'podcast_id')
+            ->withPivot('payment_id', 'amount_paid', 'currency', 'purchased_at')
+            ->withTimestamps();
+    }
+
+    public function podcastPurchases(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PodcastPurchase::class);
+    }
+
+    public function hasPurchasedPodcast(Podcast $podcast): bool
+    {
+        return $this->purchasedPodcasts()->where('podcast_id', $podcast->id)->exists();
     }
 
     public function playHistory(): BelongsToMany

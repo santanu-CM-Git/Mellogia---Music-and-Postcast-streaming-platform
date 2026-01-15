@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ArtistController;
 use App\Http\Controllers\Api\ArtistDashboardController;
 use App\Http\Controllers\Api\ArtistProfileController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\GenreController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\LanguageController;
@@ -30,6 +31,9 @@ Route::get('/playlists/public/{playlist}', [PlaylistController::class, 'publicSh
 Route::get('/genres', [GenreController::class, 'index'])->name('api.genres.index');
 
 Route::get('/languages', [LanguageController::class, 'index'])->name('api.languages.index');
+
+Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
+
 
 // Authentication routes
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');
@@ -79,6 +83,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Languages
     Route::get('/languages/liked', [LanguageController::class, 'likedLanguages'])->name('api.languages.liked');
     Route::post('/languages/{language}/toggle-like', [LanguageController::class, 'toggleLike'])->name('api.languages.toggle-like');
+
+    // Podcasts
+    Route::get('/podcasts/liked', [\App\Http\Controllers\Api\PodcastController::class, 'likedPodcasts'])->name('api.podcasts.liked');
+    Route::get('/podcasts/purchased', [\App\Http\Controllers\Api\PodcastController::class, 'purchasedPodcasts'])->name('api.podcasts.purchased');
+    Route::post('/podcasts/{podcast}/toggle-like', [\App\Http\Controllers\Api\PodcastController::class, 'toggleLike'])->name('api.podcasts.toggle-like');
+    Route::post('/podcasts/{podcast}/purchase', [\App\Http\Controllers\Api\PodcastController::class, 'purchase'])->name('api.podcasts.purchase');
+    Route::get('/categories/{category}/podcasts', [CategoryController::class, 'podcasts'])->name('api.categories.podcasts');
+    Route::get('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'all'])->name('api.podcasts.all');
 
     // Artists
     Route::get('/artists/popular', [\App\Http\Controllers\Api\ArtistController::class, 'popular'])->name('api.artists.popular');
@@ -151,7 +163,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'index'])->name('index');
 
         // Podcast routes
+        Route::get('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'index'])->name('podcasts.index');
         Route::post('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'store'])->name('podcasts.store');
+        Route::post('/podcasts/{podcast}/update', [\App\Http\Controllers\Api\PodcastController::class, 'update'])->name('podcasts.update');
 
         // Songs routes
         Route::get('/songs', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'songs'])->name('songs'); //=>

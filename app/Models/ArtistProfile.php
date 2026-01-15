@@ -43,6 +43,11 @@ class ArtistProfile extends Model
         return $this->hasMany(Song::class, 'artist_id');
     }
 
+    public function podcasts(): HasMany
+    {
+        return $this->hasMany(Podcast::class, 'artist_id');
+    }
+
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'artist_user', 'artist_id', 'user_id')

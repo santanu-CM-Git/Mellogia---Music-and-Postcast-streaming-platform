@@ -10,6 +10,7 @@ class Payment extends Model
     protected $fillable = [
         'user_id',
         'subscription_id',
+        'podcast_id',
         'stripe_payment_intent_id',
         'stripe_customer_id',
         'amount',
@@ -37,6 +38,11 @@ class Payment extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    public function podcast(): BelongsTo
+    {
+        return $this->belongsTo(Podcast::class);
     }
 
     public function isSuccessful(): bool

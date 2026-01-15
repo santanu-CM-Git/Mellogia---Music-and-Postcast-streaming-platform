@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 
 class Podcast extends Model
@@ -13,6 +14,7 @@ class Podcast extends Model
         'artist_id',
         'video_file',
         'description',
+        'category_id',
         'price',
         'image',
         'is_public',
@@ -33,6 +35,39 @@ class Podcast extends Model
     public function artist(): BelongsTo
     {
         return $this->belongsTo(ArtistProfile::class, 'artist_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function likedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'podcast_user')
+            ->withTimestamps();
+    }
+
+    public function likesCount(): int
+    {
+        return $this->likedBy()->count();
+    }
+
+    public function purchasedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'podcast_purchases', 'podcast_id', 'user_id')
+            ->withPivot('payment_id', 'amount_paid', 'currency', 'purchased_at')
+            ->withTimestamps();
+    }
+
+    public function purchases(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PodcastPurchase::class);
+    }
+
+    public function isPurchasedBy(User $user): bool
+    {
+        return $this->purchasedBy()->where('user_id', $user->id)->exists();
     }
 
     /**
