@@ -1,0 +1,28 @@
+@media (max-width:1789px){
+
+}
+@media (max-width:1440px){
+.form__bg .form__wrap{max-width:28%;}
+
+}
+@media (max-width:1366px){
+.form__bg .form__wrap{max-width:29%;}
+
+}
+@media (max-width:1199px){
+.form__bg .form__wrap{max-width:32%;}
+}
+@media (max-width:1024px){
+.form__bg .form__wrap{max-width:38%;}
+}
+@media (max-width:991px){
+.mr__top__56{margin-top:var(--spacing-30)}
+.form__bg .form__wrap{max-width:40%;}
+/* .form__bg .form__wrap h2{font-size:var(--xl-heading-font-size);} */
+}
+@media (max-width:880px){
+.form__bg .form__wrap{max-width:50%;}
+}
+@media (max-width:767px){
+.form__bg .form__wrap{max-width:98%;}
+}

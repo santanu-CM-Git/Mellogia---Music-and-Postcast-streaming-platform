@@ -14,7 +14,6 @@ use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/search', [\App\Http\Controllers\SearchController::class, 'search'])->name('search');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
 Route::get('/artists/{artist}', [ArtistController::class, 'show'])->name('artists.show');
@@ -29,9 +28,19 @@ Route::get('/playlists/public/{playlist}', [PlaylistController::class, 'show'])-
 
 // Authentication routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login']);
+Route::post('/login', [LoginController::class, 'sendOtp'])->name('login.send-otp');
+Route::get('/login/otp', [LoginController::class, 'showOtpForm'])->name('login.otp');
+Route::post('/login/verify-otp', [LoginController::class, 'verifyOtp'])->name('login.verify-otp');
+Route::get('/login/resend-otp', [LoginController::class, 'resendOtp'])->name('login.resend-otp');
+Route::post('/login/create-session', [LoginController::class, 'createWebSession'])->name('login.create-session');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register/step1', [RegisterController::class, 'step1'])->name('register.step1');
+Route::get('/register/email', [RegisterController::class, 'showStep2'])->name('register.step2');
+Route::post('/register/email', [RegisterController::class, 'step2'])->name('register.step2');
+Route::get('/register/otp', [RegisterController::class, 'showOtpForm'])->name('register.otp');
+Route::post('/register/verify-otp', [RegisterController::class, 'verifyOtp'])->name('register.verify-otp');
+Route::get('/register/resend-otp', [RegisterController::class, 'resendOtp'])->name('register.resend-otp');
 Route::post('/register', [RegisterController::class, 'register']);
 
 // Google OAuth routes
@@ -47,7 +56,14 @@ Route::middleware('auth')->group(function () {
 // Stripe webhook (must be outside auth middleware)
 Route::post('/stripe/webhook', [\App\Http\Controllers\StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
 
-// Protected routes
+// Protected routes - Home page requires authentication
+Route::middleware('auth')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/genre', [\App\Http\Controllers\GenreController::class, 'show'])->name('genre.show');
+    Route::post('/genre', [\App\Http\Controllers\GenreController::class, 'store'])->name('genre.store');
+});
+
+// Protected routes with onboarding requirement
 Route::middleware(['auth', 'onboarding'])->group(function () {
     // Artist follow/unfollow routes
     Route::post('/artists/{artist}/follow', [ArtistController::class, 'follow'])->name('artists.follow');
@@ -118,3 +134,6 @@ Route::middleware(['auth', 'artist'])->group(function () {
 // Secure streaming routes (no auth middleware, uses token validation)
 Route::get('/stream/{token}', [\App\Http\Controllers\SecureStreamController::class, 'stream'])->name('secure.stream');
 Route::get('/stream/{token}/segment/{dir}/{segment}', [\App\Http\Controllers\SecureStreamController::class, 'streamSegment'])->name('secure.stream-segment');
+
+
+
