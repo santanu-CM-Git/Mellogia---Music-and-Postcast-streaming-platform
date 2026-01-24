@@ -1,15 +1,60 @@
-﻿<div class="content__one mr__top__48">
+<div class="content__one mr__top__48">
                      <div class="heading__section justify__content__space">
                         <h2 class="f__h2 f__capitalize">Popular Artists</h2>
                         <a href="#">View all</a>
                      </div>
                      <div class="silder__section mr__top__20">
-                        <div class="slide-container slide__container__two swiper">
-                           <div class="slide-content slick__swiper">
+                        <div class="slide-container slide__container__two swiper" id="popularArtistsSwiper">
+                           <div class="slide-content slide__content">
                               <div class="card-wrapper swiper-wrapper" id="popularArtistsContainer">
-                                 <!-- Loading state -->
-                                 <div style="text-align: center; padding: 2rem; color: #999; width: 100%;">
-                                    <p>Loading popular artists...</p>
+                                 <!-- Professional Skeleton Loading -->
+                                 <div class="card swiper-slide swiper__slide" style="min-width: 150px;">
+                                    <div class="slider__card">
+                                       <div class="card__image">
+                                          <div class="skeleton skeleton-artist-circle"></div>
+                                       </div>
+                                    </div>
+                                    <div class="card__footer">
+                                       <div class="skeleton skeleton-text" style="height: 18px; width: 100px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton skeleton-text-small" style="height: 14px; width: 80px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton" style="height: 32px; width: 90px; border-radius: 36px;"></div>
+                                    </div>
+                                 </div>
+                                 <div class="card swiper-slide swiper__slide" style="min-width: 150px;">
+                                    <div class="slider__card">
+                                       <div class="card__image">
+                                          <div class="skeleton skeleton-artist-circle"></div>
+                                       </div>
+                                    </div>
+                                    <div class="card__footer">
+                                       <div class="skeleton skeleton-text" style="height: 18px; width: 100px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton skeleton-text-small" style="height: 14px; width: 80px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton" style="height: 32px; width: 90px; border-radius: 36px;"></div>
+                                    </div>
+                                 </div>
+                                 <div class="card swiper-slide swiper__slide" style="min-width: 150px;">
+                                    <div class="slider__card">
+                                       <div class="card__image">
+                                          <div class="skeleton skeleton-artist-circle"></div>
+                                       </div>
+                                    </div>
+                                    <div class="card__footer">
+                                       <div class="skeleton skeleton-text" style="height: 18px; width: 100px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton skeleton-text-small" style="height: 14px; width: 80px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton" style="height: 32px; width: 90px; border-radius: 36px;"></div>
+                                    </div>
+                                 </div>
+                                 <div class="card swiper-slide swiper__slide" style="min-width: 150px;">
+                                    <div class="slider__card">
+                                       <div class="card__image">
+                                          <div class="skeleton skeleton-artist-circle"></div>
+                                       </div>
+                                    </div>
+                                    <div class="card__footer">
+                                       <div class="skeleton skeleton-text" style="height: 18px; width: 100px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton skeleton-text-small" style="height: 14px; width: 80px; margin-bottom: 8px;"></div>
+                                       <div class="skeleton" style="height: 32px; width: 90px; border-radius: 36px;"></div>
+                                    </div>
                                  </div>
                                  <!-- Artists will be loaded here via API -->
                               </div>
@@ -44,9 +89,12 @@
                                  const artists = data.data.data;
                                  let artistsHTML = '';
 
+                                 const fallbackImage = '{{ asset("frontend/assets/images/arijit.webp") }}';
+
                                  artists.forEach(artist => {
-                                    const image = artist.image || '{{ asset("frontend/assets/images/arijit.webp") }}';
+                                    const image = artist.image || fallbackImage;
                                     const artistName = artist.artist_name || 'Unknown Artist';
+                                    const artistSlug = artistName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
                                     const followersCount = artist.followers_count || 0;
                                     const followersText = followersCount >= 1000000
                                        ? (followersCount / 1000000).toFixed(1) + 'M followers'
@@ -60,16 +108,16 @@
 
                                     artistsHTML += `
                                        <div class="card swiper-slide swiper__slide">
-                                          <a href="#">
+                                          <a href="/artists/${artistSlug}" style="text-decoration: none; color: inherit;">
                                              <div class="slider__card">
                                                 <div class="card__image">
-                                                   <img src="${image}" alt="${artistName}"/>
+                                                   <img src="${image}" alt="${artistName}" onerror="this.onerror=null; this.src='${fallbackImage}';"/>
                                                 </div>
                                              </div>
                                              <div class="card__footer">
                                                 <h3 class="f__h3__medium mr__top__12 f__capitalize">${artistName}</h3>
                                                 <p class="f__sml mr__top__08 f__capitalize">${followersText}</p>
-                                                <a class="${followBtnClass}" data-artist-id="${artist.id}" data-is-following="${isFollowing}">
+                                                <a class="${followBtnClass}" data-artist-id="${artist.id}" data-is-following="${isFollowing}" onclick="event.preventDefault(); event.stopPropagation();">
                                                    <i class="icon__box"><img src="${followBtnIcon}"></i>
                                                    ${followBtnText}</a>
                                              </div>
@@ -78,6 +126,8 @@
                                     `;
                                  });
 
+                                 // Clear container and reset
+                                 container.innerHTML = '';
                                  container.innerHTML = artistsHTML;
 
                                  // Add click event listeners to follow buttons
@@ -154,12 +204,20 @@
 
                                  // Reinitialize Swiper after content is loaded
                                  if (typeof Swiper !== 'undefined') {
-                                    new Swiper('.slide-container.slide__container__two', {
+                                    // Destroy existing Swiper instance if it exists
+                                    const swiperElement = document.getElementById('popularArtistsSwiper');
+                                    if (swiperElement && swiperElement.swiper) {
+                                       swiperElement.swiper.destroy(true, true);
+                                    }
+
+                                    new Swiper('#popularArtistsSwiper', {
                                        slidesPerView: 1,
                                        spaceBetween: 10,
+                                       initialSlide: 0,
+                                       loop: false,
                                        navigation: {
-                                          nextEl: '.swiper-button-next',
-                                          prevEl: '.swiper-button-prev',
+                                          nextEl: '#popularArtistsSwiper .swiper-button-next',
+                                          prevEl: '#popularArtistsSwiper .swiper-button-prev',
                                        },
                                        breakpoints: {
                                           640: {

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Song extends Model
 {
@@ -258,6 +259,40 @@ class Song extends Model
         }
 
         return [];
+    }
+
+    /**
+     * Get the route key for the model.
+     * Use slug generated from title for routing
+     */
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+
+    /**
+     * Generate slug from title
+     */
+    public function getSlugAttribute(): string
+    {
+        return Str::slug($this->title);
+    }
+
+    /**
+     * Resolve route binding using slug
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        // Try to find by ID first (for backward compatibility)
+        $song = $this->where('id', $value)->first();
+        if ($song) {
+            return $song;
+        }
+
+        // Find by slug generated from title
+        return $this->where('title', 'like', str_replace('-', ' ', $value))
+            ->orWhereRaw('LOWER(REPLACE(title, " ", "-")) = ?', [strtolower($value)])
+            ->first();
     }
 
 }

@@ -14,7 +14,6 @@
       @include('frontend.partials.sections.latest-songs')
       @include('frontend.partials.sections.recommended')
       @include('frontend.partials.sections.popular-artists')
-      @include('frontend.partials.sections.new-albums')
       @include('frontend.partials.sections.podcasts')
    </div>
 @endsection

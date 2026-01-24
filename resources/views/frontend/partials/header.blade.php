@@ -1,6 +1,6 @@
 <nav class="navbar navbar-expand navbar__top">
    <div class="container-fluid container__fluid">
-      <a class="navbar-brand navbar__brand" href="index.html"><img src="{{ asset('frontend/assets/images/logo.png') }}" alt=""></a>
+      <a class="navbar-brand navbar__brand" href="{{ env('APP_URL') }}"><img src="{{ asset('frontend/assets/images/logo.png') }}" alt=""></a>
       <button class="btn btn-link btn__link" id="sidebarToggle" href="#!"><i class="fas fa-bars"></i></button>
       <form>
          <div class="input-group input__group">
@@ -25,11 +25,10 @@
             <a href="{{ route('login') }}" class="btn__wrap trans__bg__btn">Log in</a>
             @endauth
          </li>
-         @guest
          <li>
             <a href="{{ route('register') }}" class="btn__wrap btn__white">Create a free account</a>
          </li>
-         @endguest
+         
          <!-- <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle dropdown__toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"></a>
             <ul class="dropdown-menu dropdown__menu dropdown__menu__end" aria-labelledby="navbarDropdown">

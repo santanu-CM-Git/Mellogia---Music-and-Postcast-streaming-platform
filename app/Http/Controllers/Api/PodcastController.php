@@ -150,6 +150,66 @@ class PodcastController extends Controller
         }
     }
 
+    public function show(Request $request, Podcast $podcast)
+    {
+        try {
+            // Check if podcast is public
+            if (!$podcast->is_public) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Podcast not found',
+                ], 404);
+            }
+
+            $user = $request->user();
+
+            // Load relationships
+            $podcast->load(['artist', 'category']);
+
+            // Get likes count
+            $likesCount = $podcast->likesCount();
+
+            // Check if user has liked this podcast
+            $isLiked = false;
+            if ($user) {
+                $isLiked = $user->isLikingPodcast($podcast);
+            }
+
+            // Check purchase status
+            $isPurchased = false;
+            if ($podcast->price > 0) {
+                if ($user) {
+                    $isPurchased = $podcast->isPurchasedBy($user);
+                }
+            } else {
+                $isPurchased = true; // Free podcasts are always accessible
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'podcast' => $podcast,
+                    'is_liked' => $isLiked,
+                    'likes_count' => $likesCount,
+                    'is_purchased' => $isPurchased,
+                    'purchase_status' => $podcast->price > 0 ? ($isPurchased ? 'purchased' : 'not_purchased') : 'free',
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error fetching podcast details: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'podcast_id' => $podcast->id ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching podcast details.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
     public function store(Request $request)
     {
         try {

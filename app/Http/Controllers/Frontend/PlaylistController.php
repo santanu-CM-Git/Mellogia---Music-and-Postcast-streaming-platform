@@ -49,11 +49,13 @@ class PlaylistController extends Controller
 
     public function show(Playlist $playlist)
     {
-        $playlist->load(['user', 'songs.artist', 'songs.album']);
-        $isOwner = Auth::check() && $playlist->user_id === Auth::id();
-        $isSaved = Auth::check() && Auth::user()->savedPlaylists()->where('playlist_id', $playlist->id)->exists();
+        // Check if playlist is accessible (public or owned by user)
+        if (!$playlist->is_public && (!Auth::check() || $playlist->user_id !== Auth::id())) {
+            abort(404);
+        }
         
-        return view('playlists.show', compact('playlist', 'isOwner', 'isSaved'));
+        // Return frontend view that uses API
+        return view('frontend.playlists.show');
     }
 
     public function edit(Playlist $playlist)

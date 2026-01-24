@@ -1,4 +1,5 @@
 .f__h1{font-size:var(--xxl-heading-font-size);}
+.f__h2__large{font-size:var(--xl-mdl-heading-font-size); font-weight:var(--font-weight-bold);}
 .f__h2{font-size:var(--xl-heading-font-size); font-weight:var(--font-weight-bold);}
 .f__h3{font-size:var(--lg-heading-font-size); font-weight:var(--font-weight-bold);}
 .f__h3__medium{font-size:clamp(var(--md-heading-font-size), 1.1vw, var(--lgmd-heading-font-size)); font-weight:var(--font-weight-bold);}
@@ -7,7 +8,7 @@
 
 .lg__body__text{font-size:var(--body-copy-lg); line-height:145%;}
 .md__body__text{font-size:var(--body-copy-md); line-height:145%;}
-.sm__body__text{font-size:var(--body-copy-sm); line-height:145%;}
+.sm__body__text{font-size:clamp(var(--body-copy-sm), 1.1vw, var(--body-copy-lg)); line-height:145%;}
 
 .f__uppercase{text-transform:uppercase;}
 .f__lowercase{text-transform:none;}
@@ -28,6 +29,7 @@
 .mr__top__06{margin-top:var(--spacing-06);}
 .mr__top__08{margin-top:var(--spacing-08);}
 .mr__top__12{margin-top:var(--spacing-12);}
+.mr__top__16{margin-top:var(--spacing-16);}
 .mr__top__20{margin-top:var(--spacing-20);}
 .mr__top__24{margin-top:var(--spacing-24);}
 .mr__top__30{margin-top:var(--spacing-30);}

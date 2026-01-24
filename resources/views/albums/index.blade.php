@@ -55,7 +55,7 @@ use Illuminate\Support\Facades\Storage;
     @if($albums->count() > 0)
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
         @foreach($albums as $album)
-        <a href="{{ route('albums.show', $album) }}" class="bg-gray-800 p-4 rounded-lg hover:bg-gray-700 transition group">
+        <a href="{{ route('albums.show', ['id' => $album->id, 'slug' => \Illuminate\Support\Str::slug($album->title)]) }}" class="bg-gray-800 p-4 rounded-lg hover:bg-gray-700 transition group">
             <div class="relative mb-3">
                 <img src="{{ $album->cover_image ? Storage::url($album->cover_image) : 'https://via.placeholder.com/300' }}"
                      alt="{{ $album->title }}"

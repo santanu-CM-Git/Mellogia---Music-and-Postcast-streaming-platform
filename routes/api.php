@@ -91,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/podcasts/{podcast}/purchase', [\App\Http\Controllers\Api\PodcastController::class, 'purchase'])->name('api.podcasts.purchase');
     Route::get('/categories/{category}/podcasts', [CategoryController::class, 'podcasts'])->name('api.categories.podcasts');
     Route::get('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'all'])->name('api.podcasts.all');
+    Route::get('/podcasts/{podcast}', [\App\Http\Controllers\Api\PodcastController::class, 'show'])->name('api.podcasts.show');
 
     // Artists
     Route::get('/artists/popular', [\App\Http\Controllers\Api\ArtistController::class, 'popular'])->name('api.artists.popular');

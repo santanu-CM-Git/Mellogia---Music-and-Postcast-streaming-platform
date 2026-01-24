@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Album extends Model
 {
@@ -59,6 +60,40 @@ class Album extends Model
     public function likesCount(): int
     {
         return $this->likedBy()->count();
+    }
+
+    /**
+     * Get the route key for the model.
+     * Use slug generated from title for routing
+     */
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+
+    /**
+     * Generate slug from title
+     */
+    public function getSlugAttribute(): string
+    {
+        return Str::slug($this->title);
+    }
+
+    /**
+     * Resolve route binding using slug
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        // Try to find by ID first (for backward compatibility)
+        $album = $this->where('id', $value)->first();
+        if ($album) {
+            return $album;
+        }
+
+        // Find by slug generated from title
+        return $this->where('title', 'like', str_replace('-', ' ', $value))
+            ->orWhereRaw('LOWER(REPLACE(title, " ", "-")) = ?', [strtolower($value)])
+            ->first();
     }
 
     /**

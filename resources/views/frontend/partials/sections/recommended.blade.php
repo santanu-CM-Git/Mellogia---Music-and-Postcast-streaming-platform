@@ -1,14 +1,71 @@
-﻿<div class="content__one mr__top__30">
+<div class="content__one mr__top__30">
                      <div class="heading__section">
                         <p>Recommended for You <br><span> Based on your listening history</span></p>
-                        <a class="btn__wrap" href="#">Song</a>
-                        <a class="btn__wrap trans__bg__btn" href="#">Podcast</a>
-                        <a href="#">View all</a>
+                        {{-- <a class="btn__wrap" href="#">Song</a>
+                        <a class="btn__wrap trans__bg__btn" href="#">Podcast</a> --}}
+                        <a class="view__all__btn" href="{{ route('songs.index') }}">View all</a>
                      </div>
                      <div class="item__list__wrap mr__top__20" id="recommendedSongsContainer">
-                        <!-- Loading state -->
-                        <div id="recommendedLoading" style="text-align: center; padding: 2rem; color: #999;">
-                           <p>Loading recommended songs...</p>
+                        <!-- Professional Skeleton Loading -->
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
+                        </div>
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
+                        </div>
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
+                        </div>
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
+                        </div>
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
+                        </div>
+                        <div class="item__card skeleton-card">
+                           <div class="thumnail__box">
+                              <div class="skeleton skeleton-thumbnail"></div>
+                           </div>
+                           <div class="content__box">
+                              <div class="skeleton skeleton-text"></div>
+                              <div class="skeleton skeleton-text-small"></div>
+                           </div>
+                           <div style="margin-left: auto; width: 24px; height: 24px;" class="skeleton"></div>
                         </div>
                         <!-- Songs will be loaded here via API -->
                      </div>
@@ -34,30 +91,34 @@
                            .then(data => {
                               console.log('Recommended Songs API Response:', data);
 
-                              loadingDiv.style.display = 'none';
-
                               if (data.success && data.data && data.data.data && data.data.data.length > 0) {
                                  const songs = data.data.data;
                                  let songsHTML = '';
 
+                                 const fallbackImage = '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
+
                                  songs.forEach(song => {
-                                    const thumbnail = song.cover_image || song.album?.cover_image || '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
+                                    const thumbnail = song.cover_image || song.album?.cover_image || fallbackImage;
                                     const title = song.title || 'Unknown Title';
-                                    const artistName = song.artist?.name || 'Unknown Artist';
+                                    const artistName = song.artist?.artist_name || song.artist?.name || 'Unknown Artist';
+                                    const songId = song.id;
                                     const explicitBadge = song.is_explicit ? '<i class="icon__box"><img src="{{ asset("frontend/assets/images/explicit-badge.svg") }}" alt=""/></i>' : '';
+
+                                    const artistSlug = artistName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+                                    const songSlug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 
                                     songsHTML += `
                                        <div class="item__card">
-                                          <a href="#">
+                                          <a href="/songs/${song.id}/${songSlug}">
                                              <div class="thumnail__box">
-                                                <img src="${thumbnail}" alt="${title}"/>
+                                                <img src="${thumbnail}" alt="${title}" onerror="this.onerror=null; this.src='${fallbackImage}';"/>
                                                 <i class="icon__box">
                                                    <img src="{{ asset('frontend/assets/images/play-btn.svg') }}" alt=""/>
                                                 </i>
                                              </div>
                                              <div class="content__box">
                                                 <h3>${title}</h3>
-                                                <p>${artistName}</p>
+                                                <p><a href="/artists/${artistSlug}" style="color: inherit; text-decoration: none;" onclick="event.stopPropagation();">${artistName}</a></p>
                                              </div>
                                           </a>
                                           ${explicitBadge}

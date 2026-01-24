@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Frontend\PlaylistController as FrontendPlaylistController;
 use App\Http\Controllers\PlaylistController;
+use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\SongController;
 use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -16,14 +17,20 @@ use Illuminate\Support\Facades\Route;
 // Public routes
 Route::get('/search', [\App\Http\Controllers\SearchController::class, 'search'])->name('search');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
-Route::get('/artists/{artist}', [ArtistController::class, 'show'])->name('artists.show');
+// Artist details route (slug-based, supports both frontend and backend)
+Route::get('/artists/{slug}', [ArtistController::class, 'show'])->name('artists.show');
 Route::get('/albums', [\App\Http\Controllers\AlbumController::class, 'index'])->name('albums.index');
-Route::get('/albums/{album}', [\App\Http\Controllers\AlbumController::class, 'show'])->name('albums.show');
+Route::get('/albums/liked', [\App\Http\Controllers\AlbumController::class, 'liked'])->name('albums.liked');
+Route::get('/albums/{id}/{slug}', [\App\Http\Controllers\AlbumController::class, 'show'])->name('albums.show');
 Route::get('/playlists', [PlaylistController::class, 'index'])->name('playlists.index');
+Route::get('/playlists/{playlist}', [FrontendPlaylistController::class, 'show'])->name('playlists.show');
 Route::get('/playlists/shared/{token}', [FrontendPlaylistController::class, 'shared'])->name('playlists.shared');
 Route::get('/songs', [SongController::class, 'index'])->name('songs.index');
-Route::get('/songs/{song}', [SongController::class, 'show'])->name('songs.show');
+Route::get('/songs/liked', [SongController::class, 'liked'])->name('songs.liked');
 Route::get('/songs/{song}/shared', [FrontendPlaylistController::class, 'sharedSong'])->name('songs.shared');
+Route::get('/songs/{id}/{slug?}', [SongController::class, 'show'])->name('songs.show');
+Route::get('/podcasts', [PodcastController::class, 'index'])->name('podcasts.index');
+Route::get('/podcasts/{id}', [PodcastController::class, 'show'])->name('podcasts.show');
 Route::get('/playlists/public/{playlist}', [PlaylistController::class, 'show'])->name('playlists.public-show');
 
 // Authentication routes
@@ -63,6 +70,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/genre', [\App\Http\Controllers\GenreController::class, 'store'])->name('genre.store');
 });
 
+// Song play route - public access (no auth required, subscription checks removed)
+Route::get('/songs/{song}/play', [SongController::class, 'play'])->name('songs.play');
+Route::get('/songs/{song}/stream-token', [\App\Http\Controllers\SecureStreamController::class, 'generateToken'])->name('songs.stream-token');
+
 // Protected routes with onboarding requirement
 Route::middleware(['auth', 'onboarding'])->group(function () {
     // Artist follow/unfollow routes
@@ -72,9 +83,6 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     // Song like/unlike routes
     Route::post('/songs/{song}/like', [SongController::class, 'like'])->name('songs.like');
     Route::post('/songs/{song}/unlike', [SongController::class, 'unlike'])->name('songs.unlike');
-
-    Route::get('/songs/{song}/play', [SongController::class, 'play'])->name('songs.play')->middleware('subscription');
-    Route::get('/songs/{song}/stream-token', [\App\Http\Controllers\SecureStreamController::class, 'generateToken'])->name('songs.stream-token')->middleware('subscription');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::post('/subscriptions/{subscription}/subscribe', [SubscriptionController::class, 'subscribe'])->name('subscriptions.subscribe');
     Route::get('/my-subscription', [SubscriptionController::class, 'mySubscription'])->name('subscriptions.my');
@@ -92,7 +100,6 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/my-playlists', [FrontendPlaylistController::class, 'myPlaylists'])->name('playlists.my');
     Route::get('/playlists/create', [FrontendPlaylistController::class, 'create'])->name('playlists.create');
     Route::post('/playlists', [FrontendPlaylistController::class, 'store'])->name('playlists.store');
-    Route::get('/playlists/{playlist}', [FrontendPlaylistController::class, 'show'])->name('playlists.show');
     Route::get('/playlists/{playlist}/edit', [FrontendPlaylistController::class, 'edit'])->name('playlists.edit');
     Route::put('/playlists/{playlist}', [FrontendPlaylistController::class, 'update'])->name('playlists.update');
     Route::delete('/playlists/{playlist}', [FrontendPlaylistController::class, 'destroy'])->name('playlists.destroy');
