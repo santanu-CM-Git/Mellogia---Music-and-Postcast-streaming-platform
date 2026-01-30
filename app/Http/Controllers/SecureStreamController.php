@@ -260,14 +260,7 @@ class SecureStreamController extends Controller
             return false;
         }
 
-        // Check subscription if required
-        $subscriptionRequired = \App\Models\SiteSetting::isSubscriptionRequired();
-        if ($subscriptionRequired) {
-            if (!$user || !$user->hasActiveSubscription()) {
-                return false;
-            }
-        }
-
+        // Subscription check removed - allow all users to play public approved songs
         return true;
     }
 

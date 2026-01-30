@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
@@ -268,9 +269,16 @@ class AuthController extends Controller
                 ], 401);
             }
 
+            // Ensure profile_pic and cover_photo are included in response
+            // Explicitly access attributes to trigger accessors
+            $user->makeVisible(['profile_pic', 'cover_photo']);
+            $userData = $user->toArray();
+            $userData['profile_pic'] = $user->profile_pic;
+            $userData['cover_photo'] = $user->cover_photo;
+
             return response()->json([
                 'success' => true,
-                'user' => $user,
+                'user' => $userData,
                 'onboarding_completed' => $user->hasCompletedOnboarding(),
             ]);
 
@@ -284,13 +292,12 @@ class AuthController extends Controller
         }
     }
 
-    public function updateName(Request $request)
+    public function updateProfile(Request $request)
     {
         try {
             // Get authenticated user
             $user = $request->user();
 
-            // Check if user exists
             if (!$user) {
                 return response()->json([
                     'success' => false,
@@ -298,19 +305,93 @@ class AuthController extends Controller
                 ], 401);
             }
 
-            // Validate request data
-            $validated = $request->validate([
-                'name' => ['required', 'string', 'max:255'],
-            ]);
+            // Check if we have any data to update
+            $hasName = $request->has('name') && !empty($request->input('name'));
+            $hasProfilePic = $request->hasFile('profile_pic');
+            $hasCoverPhoto = $request->hasFile('cover_photo');
 
-            // Update user's name
-            $user->name = $validated['name'];
-            $user->save();
+            // At least one field must be provided
+            if (!$hasName && !$hasProfilePic && !$hasCoverPhoto) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No data provided to update.',
+                ], 422);
+            }
+
+            // Build validation rules dynamically
+            $rules = [];
+            if ($hasName) {
+                $rules['name'] = 'required|string|max:255';
+            }
+            if ($hasProfilePic) {
+                $rules['profile_pic'] = 'nullable|image';
+            }
+            if ($hasCoverPhoto) {
+                $rules['cover_photo'] = 'nullable|image';
+            }
+
+            // Validate
+            $validated = $request->validate($rules);
+
+            // Prepare update data
+            $updateData = [];
+            if (isset($validated['name'])) {
+                $updateData['name'] = $validated['name'];
+            }
+
+            // Handle profile_pic upload
+            if ($request->hasFile('profile_pic')) {
+                try {
+                    // Delete old profile pic if exists
+                    $oldProfilePic = $user->getRawOriginal('profile_pic');
+                    if ($oldProfilePic) {
+                        Storage::disk('public')->delete($oldProfilePic);
+                    }
+                    $updateData['profile_pic'] = $request->file('profile_pic')->store('user-profiles', 'public');
+                } catch (\Exception $e) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload profile picture.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            // Handle cover_photo upload
+            if ($request->hasFile('cover_photo')) {
+                try {
+                    // Delete old cover photo if exists
+                    $oldCoverPhoto = $user->getRawOriginal('cover_photo');
+                    if ($oldCoverPhoto) {
+                        Storage::disk('public')->delete($oldCoverPhoto);
+                    }
+                    $updateData['cover_photo'] = $request->file('cover_photo')->store('user-profiles/cover-photos', 'public');
+                } catch (\Exception $e) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Failed to upload cover photo.',
+                        'error' => config('app.debug') ? $e->getMessage() : null,
+                    ], 500);
+                }
+            }
+
+            // Update user profile
+            if (!empty($updateData)) {
+                $user->update($updateData);
+                $user->refresh();
+            }
+
+            // Ensure profile_pic and cover_photo are included in response
+            // Explicitly access attributes to trigger accessors
+            $user->makeVisible(['profile_pic', 'cover_photo']);
+            $userData = $user->toArray();
+            $userData['profile_pic'] = $user->profile_pic;
+            $userData['cover_photo'] = $user->cover_photo;
 
             return response()->json([
                 'success' => true,
-                'message' => 'Name updated successfully',
-                'user' => $user,
+                'message' => 'Profile updated successfully',
+                'user' => $userData,
             ]);
 
         } catch (ValidationException $e) {
@@ -323,8 +404,8 @@ class AuthController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update name. Please try again.',
-                'error' => config('app.debug') ? $e->getMessage() : 'An error occurred while updating name.',
+                'message' => 'Failed to update profile. Please try again.',
+                'error' => config('app.debug') ? $e->getMessage() : 'An error occurred while updating profile.',
             ], 500);
         }
     }

@@ -9,29 +9,45 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Frontend\PlaylistController as FrontendPlaylistController;
 use App\Http\Controllers\PlaylistController;
+use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\SongController;
 use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/search', [\App\Http\Controllers\SearchController::class, 'search'])->name('search');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
-Route::get('/artists/{artist}', [ArtistController::class, 'show'])->name('artists.show');
+// Artist details route (slug-based, supports both frontend and backend)
+Route::get('/artists/{slug}', [ArtistController::class, 'show'])->name('artists.show');
 Route::get('/albums', [\App\Http\Controllers\AlbumController::class, 'index'])->name('albums.index');
-Route::get('/albums/{album}', [\App\Http\Controllers\AlbumController::class, 'show'])->name('albums.show');
+Route::get('/albums/liked', [\App\Http\Controllers\AlbumController::class, 'liked'])->name('albums.liked');
+Route::get('/albums/{id}/{slug}', [\App\Http\Controllers\AlbumController::class, 'show'])->name('albums.show');
 Route::get('/playlists', [PlaylistController::class, 'index'])->name('playlists.index');
+Route::get('/playlists/{playlist}', [FrontendPlaylistController::class, 'show'])->name('playlists.show');
 Route::get('/playlists/shared/{token}', [FrontendPlaylistController::class, 'shared'])->name('playlists.shared');
 Route::get('/songs', [SongController::class, 'index'])->name('songs.index');
-Route::get('/songs/{song}', [SongController::class, 'show'])->name('songs.show');
+Route::get('/songs/liked', [SongController::class, 'liked'])->name('songs.liked');
 Route::get('/songs/{song}/shared', [FrontendPlaylistController::class, 'sharedSong'])->name('songs.shared');
+Route::get('/songs/{id}/{slug?}', [SongController::class, 'show'])->name('songs.show');
+Route::get('/podcasts', [PodcastController::class, 'index'])->name('podcasts.index');
+Route::get('/podcasts/{id}', [PodcastController::class, 'show'])->name('podcasts.show');
 Route::get('/playlists/public/{playlist}', [PlaylistController::class, 'show'])->name('playlists.public-show');
 
 // Authentication routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login']);
+Route::post('/login', [LoginController::class, 'sendOtp'])->name('login.send-otp');
+Route::get('/login/otp', [LoginController::class, 'showOtpForm'])->name('login.otp');
+Route::post('/login/verify-otp', [LoginController::class, 'verifyOtp'])->name('login.verify-otp');
+Route::get('/login/resend-otp', [LoginController::class, 'resendOtp'])->name('login.resend-otp');
+Route::post('/login/create-session', [LoginController::class, 'createWebSession'])->name('login.create-session');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+// Route::post('/register/step1', [RegisterController::class, 'step1'])->name('register.step1');
+// Route::get('/register/email', [RegisterController::class, 'showStep2'])->name('register.step2');
+// Route::post('/register/email', [RegisterController::class, 'step2'])->name('register.step2');
+// Route::get('/register/otp', [RegisterController::class, 'showOtpForm'])->name('register.otp');
+// Route::post('/register/verify-otp', [RegisterController::class, 'verifyOtp'])->name('register.verify-otp');
+// Route::get('/register/resend-otp', [RegisterController::class, 'resendOtp'])->name('register.resend-otp');
 Route::post('/register', [RegisterController::class, 'register']);
 
 // Google OAuth routes
@@ -39,15 +55,30 @@ Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('goo
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
 
 // Onboarding routes (must be authenticated)
-Route::middleware('auth')->group(function () {
-    Route::get('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('onboarding.show');
-    Route::post('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('onboarding.store');
-});
+// Route::middleware('auth')->group(function () {
+//     Route::get('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('onboarding.show');
+//     Route::post('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('onboarding.store');
+// });
 
 // Stripe webhook (must be outside auth middleware)
 Route::post('/stripe/webhook', [\App\Http\Controllers\StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
 
-// Protected routes
+// Protected routes - Home page requires authentication
+Route::middleware('auth')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/genre', [\App\Http\Controllers\GenreController::class, 'show'])->name('genre.show');
+    Route::post('/genre', [\App\Http\Controllers\GenreController::class, 'store'])->name('genre.store');
+    Route::get('/language', [\App\Http\Controllers\LanguageController::class, 'show'])->name('language.show');
+    Route::post('/language', [\App\Http\Controllers\LanguageController::class, 'store'])->name('language.store');
+    Route::get('/artist', [\App\Http\Controllers\ArtistSelectionController::class, 'show'])->name('artist.show');
+    Route::post('/artist', [\App\Http\Controllers\ArtistSelectionController::class, 'store'])->name('artist.store');
+});
+
+// Song play route - public access (no auth required, subscription checks removed)
+Route::get('/songs/{song}/play', [SongController::class, 'play'])->name('songs.play');
+Route::get('/songs/{song}/stream-token', [\App\Http\Controllers\SecureStreamController::class, 'generateToken'])->name('songs.stream-token');
+
+// Protected routes with onboarding requirement
 Route::middleware(['auth', 'onboarding'])->group(function () {
     // Artist follow/unfollow routes
     Route::post('/artists/{artist}/follow', [ArtistController::class, 'follow'])->name('artists.follow');
@@ -56,9 +87,6 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     // Song like/unlike routes
     Route::post('/songs/{song}/like', [SongController::class, 'like'])->name('songs.like');
     Route::post('/songs/{song}/unlike', [SongController::class, 'unlike'])->name('songs.unlike');
-
-    Route::get('/songs/{song}/play', [SongController::class, 'play'])->name('songs.play')->middleware('subscription');
-    Route::get('/songs/{song}/stream-token', [\App\Http\Controllers\SecureStreamController::class, 'generateToken'])->name('songs.stream-token')->middleware('subscription');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::post('/subscriptions/{subscription}/subscribe', [SubscriptionController::class, 'subscribe'])->name('subscriptions.subscribe');
     Route::get('/my-subscription', [SubscriptionController::class, 'mySubscription'])->name('subscriptions.my');
@@ -76,7 +104,6 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/my-playlists', [FrontendPlaylistController::class, 'myPlaylists'])->name('playlists.my');
     Route::get('/playlists/create', [FrontendPlaylistController::class, 'create'])->name('playlists.create');
     Route::post('/playlists', [FrontendPlaylistController::class, 'store'])->name('playlists.store');
-    Route::get('/playlists/{playlist}', [FrontendPlaylistController::class, 'show'])->name('playlists.show');
     Route::get('/playlists/{playlist}/edit', [FrontendPlaylistController::class, 'edit'])->name('playlists.edit');
     Route::put('/playlists/{playlist}', [FrontendPlaylistController::class, 'update'])->name('playlists.update');
     Route::delete('/playlists/{playlist}', [FrontendPlaylistController::class, 'destroy'])->name('playlists.destroy');
@@ -118,3 +145,6 @@ Route::middleware(['auth', 'artist'])->group(function () {
 // Secure streaming routes (no auth middleware, uses token validation)
 Route::get('/stream/{token}', [\App\Http\Controllers\SecureStreamController::class, 'stream'])->name('secure.stream');
 Route::get('/stream/{token}/segment/{dir}/{segment}', [\App\Http\Controllers\SecureStreamController::class, 'streamSegment'])->name('secure.stream-segment');
+
+
+

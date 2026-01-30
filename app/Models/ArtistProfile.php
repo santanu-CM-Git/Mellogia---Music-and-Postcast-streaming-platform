@@ -15,6 +15,7 @@ class ArtistProfile extends Model
         'artist_name',
         'bio',
         'image',
+        'cover_photo',
         'status',
         'rejection_reason',
         'artist_type',
@@ -42,6 +43,11 @@ class ArtistProfile extends Model
         return $this->hasMany(Song::class, 'artist_id');
     }
 
+    public function podcasts(): HasMany
+    {
+        return $this->hasMany(Podcast::class, 'artist_id');
+    }
+
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'artist_user', 'artist_id', 'user_id')
@@ -64,6 +70,36 @@ class ArtistProfile extends Model
      * Returns the full URL if image exists, otherwise returns null
      */
     public function getImageAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+
+        // If it's already a full URL (starts with http:// or https://), return as is
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+
+        // Generate full URL for storage path
+        // For public disk, files are accessible via /storage/ path
+        $path = ltrim($value, '/');
+
+        // Check if file exists in storage
+        if (Storage::disk('public')->exists($path)) {
+            // Use asset() helper to generate full URL
+            return asset('storage/' . $path);
+        }
+
+        // Fallback: generate URL even if file doesn't exist (for consistency)
+        // This ensures API always returns a URL structure
+        return asset('storage/' . $path);
+    }
+
+    /**
+     * Get the full URL for the cover_photo attribute
+     * Returns the full URL if cover_photo exists, otherwise returns null
+     */
+    public function getCoverPhotoAttribute($value): ?string
     {
         if (empty($value)) {
             return null;

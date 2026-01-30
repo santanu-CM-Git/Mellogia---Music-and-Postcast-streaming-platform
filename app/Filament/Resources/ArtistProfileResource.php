@@ -35,20 +35,34 @@ class ArtistProfileResource extends Resource
                     ->required()
                     ->searchable()
                     ->preload()
-                    ->disabled(),
+                    ->disabled()
+                    ->dehydrated()
+                    ->getOptionLabelFromRecordUsing(fn ($record) => $record->name ?? "User #{$record->id}"),
                 Forms\Components\TextInput::make('artist_name')
                     ->required()
                     ->maxLength(255)
-                    ->disabled(),
+                    ->disabled()
+                    ->dehydrated(),
                 Forms\Components\Textarea::make('bio')
                     ->maxLength(2000)
-                    ->disabled(),
+                    ->disabled()
+                    ->dehydrated(),
                 Forms\Components\FileUpload::make('image')
                     ->image()
                     ->directory('artist-profiles')
                     ->disk('public')
                     ->visibility('public')
-                    ->disabled(),
+                    ->disabled()
+                    ->dehydrated()
+                    ->afterStateHydrated(function (Forms\Components\FileUpload $component, $state, $record) {
+                        // Use raw original value to bypass accessor
+                        if ($record && $record->exists) {
+                            $rawValue = $record->getRawOriginal('image');
+                            if ($rawValue) {
+                                $component->state($rawValue);
+                            }
+                        }
+                    }),
                 Forms\Components\Select::make('status')
                     ->options([
                         'pending' => 'Pending',
@@ -131,7 +145,7 @@ class ArtistProfileResource extends Resource
                             $updateData['artist_type'] = 'normal';
                         }
                         $record->update($updateData);
-                        
+
                         // Update user to artist type
                         $user = $record->user;
                         $user->update([

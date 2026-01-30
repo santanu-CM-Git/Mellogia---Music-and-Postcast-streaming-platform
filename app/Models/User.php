@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -24,6 +25,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'profile_pic',
+        'cover_photo',
         'subscription_id',
         'subscription_expires_at',
         'trial_ends_at',
@@ -135,7 +138,7 @@ class User extends Authenticatable
         }
 
         // Check if user has an active paid subscription
-        return $this->subscription_id && 
+        return $this->subscription_id &&
                ($this->subscription_expires_at === null || $this->subscription_expires_at->isFuture());
     }
 
@@ -208,12 +211,76 @@ class User extends Authenticatable
         return $this->likedAlbums()->where('album_id', $album->id)->exists();
     }
 
+    public function likedPodcasts(): BelongsToMany
+    {
+        return $this->belongsToMany(Podcast::class, 'podcast_user')
+            ->withTimestamps();
+    }
+
+    public function isLikingPodcast(Podcast $podcast): bool
+    {
+        return $this->likedPodcasts()->where('podcast_id', $podcast->id)->exists();
+    }
+
+    public function purchasedPodcasts(): BelongsToMany
+    {
+        return $this->belongsToMany(Podcast::class, 'podcast_purchases', 'user_id', 'podcast_id')
+            ->withPivot('payment_id', 'amount_paid', 'currency', 'purchased_at')
+            ->withTimestamps();
+    }
+
+    public function podcastPurchases(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PodcastPurchase::class);
+    }
+
+    public function hasPurchasedPodcast(Podcast $podcast): bool
+    {
+        return $this->purchasedPodcasts()->where('podcast_id', $podcast->id)->exists();
+    }
+
     public function playHistory(): BelongsToMany
     {
         return $this->belongsToMany(Song::class, 'song_play_history', 'user_id', 'song_id')
             ->withPivot('played_at')
             ->withTimestamps()
             ->orderByPivot('played_at', 'desc');
+    }
+
+    /**
+     * Get the full URL for the profile_pic attribute
+     */
+    public function getProfilePicAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+        $path = ltrim($value, '/');
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
+        }
+        return asset('storage/' . $path);
+    }
+
+    /**
+     * Get the full URL for the cover_photo attribute
+     */
+    public function getCoverPhotoAttribute($value): ?string
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+        $path = ltrim($value, '/');
+        if (Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
+        }
+        return asset('storage/' . $path);
     }
 
     public function likedGenres(): BelongsToMany
@@ -225,5 +292,16 @@ class User extends Authenticatable
     public function isLikingGenre(Genre $genre): bool
     {
         return $this->likedGenres()->where('genre_id', $genre->id)->exists();
+    }
+
+    public function likedLanguages(): BelongsToMany
+    {
+        return $this->belongsToMany(Language::class, 'language_user')
+            ->withTimestamps();
+    }
+
+    public function isLikingLanguage(Language $language): bool
+    {
+        return $this->likedLanguages()->where('language_id', $language->id)->exists();
     }
 }

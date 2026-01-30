@@ -9,6 +9,14 @@ class PlaylistController extends Controller
 {
     public function index(Request $request)
     {
+        // Check if this is a frontend request
+        $isFrontend = !$request->expectsJson() && !$request->ajax() && !str_contains($request->path(), 'admin');
+
+        if ($isFrontend) {
+            return view('frontend.playlists.index');
+        }
+
+        // Backend view logic
         $query = Playlist::where('is_public', true)
             ->with(['user', 'songs']);
 

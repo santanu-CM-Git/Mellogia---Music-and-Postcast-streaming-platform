@@ -9,6 +9,14 @@ class AlbumController extends Controller
 {
     public function index(Request $request)
     {
+        // Check if this is a frontend request
+        $isFrontend = !$request->expectsJson() && !$request->ajax() && !str_contains($request->path(), 'admin');
+
+        if ($isFrontend) {
+            return view('frontend.albums.index');
+        }
+
+        // Backend view logic
         $query = Album::where('is_public', true)
             ->where('approval_status', 'approved')
             ->with(['artist', 'songs']);
@@ -27,7 +35,7 @@ class AlbumController extends Controller
         // Sort functionality
         $sortBy = $request->get('sort_by', 'created_at');
         $sortOrder = $request->get('sort_order', 'desc');
-        
+
         $allowedSortFields = ['title', 'created_at', 'release_date'];
         if (in_array($sortBy, $allowedSortFields)) {
             $query->orderBy($sortBy, $sortOrder);
@@ -40,14 +48,29 @@ class AlbumController extends Controller
         return view('albums.index', compact('albums'));
     }
 
-    public function show(Album $album)
+    public function show(Request $request, $id, $slug = null)
     {
-        if (!$album->is_public || $album->approval_status !== 'approved') {
+        // Find album by ID
+        $album = Album::where('id', $id)
+            ->where('is_public', true)
+            ->where('approval_status', 'approved')
+            ->first();
+
+        if (!$album) {
             abort(404);
         }
 
+        // Optional: Verify slug matches (for SEO purposes, but not required)
+        if ($slug) {
+            $expectedSlug = \Illuminate\Support\Str::slug($album->title);
+            if ($expectedSlug !== $slug && strtolower($expectedSlug) !== strtolower($slug)) {
+                // Redirect to correct URL if slug doesn't match
+                return redirect()->route('albums.show', ['id' => $album->id, 'slug' => $expectedSlug], 301);
+            }
+        }
+
         $album->load(['artist', 'songs.artist']);
-        
+
         // Load user's playlists with song relationships if authenticated
         $user = auth()->user();
         $userPlaylists = null;
@@ -56,8 +79,22 @@ class AlbumController extends Controller
                 $query->select('songs.id');
             }])->get();
         }
-        
+
+        // Use frontend view for album details page matching latest-albums.html design
         return view('albums.show', compact('album', 'userPlaylists'));
+    }
+
+    public function liked(Request $request)
+    {
+        // Check if this is a frontend request
+        $isFrontend = !$request->expectsJson() && !$request->ajax() && !str_contains($request->path(), 'admin');
+
+        if ($isFrontend) {
+            return view('frontend.albums.liked');
+        }
+
+        // Backend view logic can be added here if needed
+        return view('frontend.albums.liked');
     }
 }
 

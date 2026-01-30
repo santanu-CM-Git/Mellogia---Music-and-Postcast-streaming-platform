@@ -90,10 +90,11 @@ class SongResource extends Resource
                     ->helperText('Add tags like: new, best, 2025, trending, etc.')
                     ->separator(',')
                     ->splitKeys(['Tab', ',']),
-                Forms\Components\Select::make('category')
-                    ->options(\App\Models\Category::getOptions())
+                Forms\Components\Select::make('genre_id')
+                    ->relationship('genre', 'name')
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->label('Genre'),
                 Forms\Components\Toggle::make('is_public')
                     ->label('Public')
                     ->helperText('If enabled, song will be visible to all users. If disabled, only you can see it.')

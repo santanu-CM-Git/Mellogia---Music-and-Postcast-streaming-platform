@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Song extends Model
 {
@@ -258,6 +259,60 @@ class Song extends Model
         }
 
         return [];
+    }
+
+    /**
+     * Get the route key for the model.
+     * Use 'id' for Filament/admin routes, slug for frontend
+     */
+    public function getRouteKeyName()
+    {
+        // Check if we're in admin/Filament context
+        if (request()->is('admin/*') || request()->is('filament/*')) {
+            return 'id';
+        }
+        return 'slug';
+    }
+
+    /**
+     * Generate slug from title
+     */
+    public function getSlugAttribute(): string
+    {
+        return Str::slug($this->title);
+    }
+
+    /**
+     * Resolve route binding using ID first, then slug
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        // If field is explicitly set, use it
+        if ($field) {
+            return $this->where($field, $value)->first();
+        }
+
+        // Try to find by ID first (for admin/Filament and numeric values)
+        if (is_numeric($value)) {
+            $song = $this->where('id', $value)->first();
+            if ($song) {
+                return $song;
+            }
+        }
+
+        // Try to find by ID even if value is not numeric (in case it's a string ID)
+        $song = $this->where('id', $value)->first();
+        if ($song) {
+            return $song;
+        }
+
+        // Find by slug generated from title (for frontend routes)
+        $slugValue = str_replace('-', ' ', $value);
+        $song = $this->where('title', 'like', $slugValue)
+            ->orWhereRaw('LOWER(REPLACE(REPLACE(REPLACE(title, " ", "-"), "_", "-"), ".", "-")) = ?', [strtolower($value)])
+            ->first();
+
+        return $song;
     }
 
 }

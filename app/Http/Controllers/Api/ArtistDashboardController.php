@@ -279,13 +279,13 @@ class ArtistDashboardController extends Controller
                 'musicians' => 'nullable|array',
                 'musicians.*' => 'nullable|string|max:255',
                 'album_id' => 'nullable|exists:albums,id',
-                'song_file' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240',
-                'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240', // Backward compatibility
-                'thumbnail' => 'nullable|image|max:2048', // max:2048 is in kilobytes
-                'cover_image' => 'nullable|image|max:2048', // Backward compatibility, max:2048 is in kilobytes
+                'song_file' => 'nullable|file|mimes:mp3,wav,ogg,mpeg',
+                'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg', // Backward compatibility
+                'thumbnail' => 'nullable|image', // max:2048 is in kilobytes
+                'cover_image' => 'nullable|image', // Backward compatibility, max:2048 is in kilobytes
                 'duration' => 'nullable|integer|min:0',
-                'lyrics' => 'nullable|string|max:10000',
-                'details' => 'nullable|string|max:2000',
+                'lyrics' => 'nullable|string',
+                'details' => 'nullable|string',
                 'language' => 'nullable', // Will be converted to language_id
                 'language_id' => 'nullable', // Will be validated after conversion
                 'languages' => 'nullable|array',
@@ -295,8 +295,8 @@ class ArtistDashboardController extends Controller
                 'explicit' => 'nullable|boolean',
                 'is_explicit' => 'nullable|boolean', // Alternative field name
                 'tags' => 'nullable',
-                'category' => 'nullable|string|max:100',
-                'copyright_info' => 'nullable|string|max:1000',
+                'category' => 'nullable|string',
+                'copyright_info' => 'nullable|string',
                 'release_date' => 'nullable|date',
                 'release_time' => 'nullable|date_format:H:i:s',
                 'is_public' => 'nullable|boolean',
@@ -564,22 +564,26 @@ class ArtistDashboardController extends Controller
                 $rules['duration'] = 'nullable|integer|min:0';
             }
             if (isset($input['lyrics'])) {
-                $rules['lyrics'] = 'nullable|string|max:10000';
+                $rules['lyrics'] = 'nullable|string';
             }
             if (isset($input['details'])) {
-                $rules['details'] = 'nullable|string|max:2000';
+                $rules['details'] = 'nullable|string';
             }
-            if (isset($input['language_id'])) {
-                $rules['language_id'] = 'nullable|exists:languages,id';
+            // Handle both 'language' and 'language_id' like storeSong
+            if (isset($input['language']) || isset($input['language_id'])) {
+                $rules['language'] = 'nullable';
+                $rules['language_id'] = 'nullable';
             }
-            if (isset($input['genre_id'])) {
-                $rules['genre_id'] = 'nullable|exists:genres,id';
+            // Handle both 'genre' and 'genre_id' like storeSong
+            if (isset($input['genre']) || isset($input['genre_id'])) {
+                $rules['genre'] = 'nullable';
+                $rules['genre_id'] = 'nullable';
             }
             if (isset($input['category'])) {
-                $rules['category'] = 'nullable|string|max:100';
+                $rules['category'] = 'nullable|string';
             }
             if (isset($input['copyright_info'])) {
-                $rules['copyright_info'] = 'nullable|string|max:1000';
+                $rules['copyright_info'] = 'nullable|string';
             }
             if (isset($input['release_date'])) {
                 $rules['release_date'] = 'nullable|date';
@@ -609,10 +613,12 @@ class ArtistDashboardController extends Controller
                 $rules['tags'] = 'nullable';
             }
             if ($request->hasFile('song_file')) {
-                $rules['song_file'] = 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240';
+                $rules['song_file'] = 'nullable|file|mimes:mp3,wav,ogg,mpeg';
             }
-            if ($request->hasFile('cover_image')) {
-                $rules['cover_image'] = 'nullable|image|max:2048';
+            // Handle both 'thumbnail' and 'cover_image' like storeSong
+            if ($request->hasFile('thumbnail') || $request->hasFile('cover_image')) {
+                $rules['thumbnail'] = 'nullable|image';
+                $rules['cover_image'] = 'nullable|image';
             }
             if (isset($input['languages'])) {
                 $rules['languages'] = 'nullable|array';
@@ -628,6 +634,70 @@ class ArtistDashboardController extends Controller
             }
 
             $validated = $request->validate($rules);
+
+            // Handle genre - convert name to ID if needed (like storeSong)
+            $genreId = null;
+            if (isset($validated['genre']) || isset($validated['genre_id'])) {
+                $genreInput = $validated['genre'] ?? $validated['genre_id'] ?? null;
+
+                if ($genreInput) {
+                    if (is_numeric($genreInput)) {
+                        // It's already an ID, validate it exists
+                        $genre = \App\Models\Genre::find($genreInput);
+                        if (!$genre) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'Validation failed.',
+                                'errors' => ['genre' => ['The selected genre is invalid.']],
+                            ], 422);
+                        }
+                        $genreId = $genre->id;
+                    } else {
+                        // Try to find genre by name
+                        $genre = \App\Models\Genre::where('name', $genreInput)->first();
+                        if (!$genre) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'Validation failed.',
+                                'errors' => ['genre' => ['The selected genre is invalid.']],
+                            ], 422);
+                        }
+                        $genreId = $genre->id;
+                    }
+                }
+            }
+
+            // Handle language - convert name to ID if needed (like storeSong)
+            $languageId = null;
+            if (isset($validated['language']) || isset($validated['language_id'])) {
+                $languageInput = $validated['language'] ?? $validated['language_id'] ?? null;
+
+                if ($languageInput) {
+                    if (is_numeric($languageInput)) {
+                        // It's already an ID, validate it exists
+                        $language = \App\Models\Language::find($languageInput);
+                        if (!$language) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'Validation failed.',
+                                'errors' => ['language' => ['The selected language is invalid.']],
+                            ], 422);
+                        }
+                        $languageId = $language->id;
+                    } else {
+                        // Try to find language by name
+                        $language = \App\Models\Language::where('name', $languageInput)->first();
+                        if (!$language) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'Validation failed.',
+                                'errors' => ['language' => ['The selected language is invalid.']],
+                            ], 422);
+                        }
+                        $languageId = $language->id;
+                    }
+                }
+            }
 
             // Prepare update data - only include fields that are actually in the request
             $updateData = [];
@@ -648,8 +718,8 @@ class ArtistDashboardController extends Controller
 
             // Handle simple fields (only if present in validated)
             $simpleFields = [
-                'title', 'duration', 'lyrics', 'details', 'language_id',
-                'genre_id', 'category', 'copyright_info', 'release_date',
+                'title', 'duration', 'lyrics', 'details',
+                'category', 'copyright_info', 'release_date',
                 'release_time', 'is_public', 'is_explicit'
             ];
 
@@ -657,6 +727,25 @@ class ArtistDashboardController extends Controller
                 if (array_key_exists($field, $validated)) {
                     $updateData[$field] = $validated[$field];
                 }
+            }
+
+            // Add genre_id and language_id if they were converted
+            if ($genreId !== null) {
+                $updateData['genre_id'] = $genreId;
+            } elseif (isset($validated['genre']) && $validated['genre'] === null) {
+                // Allow clearing genre by passing null
+                $updateData['genre_id'] = null;
+            } elseif (isset($validated['genre_id']) && $validated['genre_id'] === null) {
+                $updateData['genre_id'] = null;
+            }
+
+            if ($languageId !== null) {
+                $updateData['language_id'] = $languageId;
+            } elseif (isset($validated['language']) && $validated['language'] === null) {
+                // Allow clearing language by passing null
+                $updateData['language_id'] = null;
+            } elseif (isset($validated['language_id']) && $validated['language_id'] === null) {
+                $updateData['language_id'] = null;
             }
 
             // Handle tags
@@ -724,17 +813,20 @@ class ArtistDashboardController extends Controller
                 }
             }
 
-            if ($request->hasFile('cover_image')) {
+            // Handle file uploads - support both 'thumbnail' and 'cover_image' like storeSong
+            $thumbnail = $request->hasFile('thumbnail') ? $request->file('thumbnail') : ($request->hasFile('cover_image') ? $request->file('cover_image') : null);
+
+            if ($thumbnail) {
                 try {
                     if ($song->cover_image) {
                         Storage::disk('public')->delete($song->cover_image);
                     }
-                    $updateData['cover_image'] = $request->file('cover_image')->store('song-covers', 'public');
+                    $updateData['cover_image'] = $thumbnail->store('song-covers', 'public');
                 } catch (\Exception $e) {
-                    Log::error('Cover image upload failed: ' . $e->getMessage());
+                    Log::error('Cover image/thumbnail upload failed: ' . $e->getMessage());
                     return response()->json([
                         'success' => false,
-                        'message' => 'Failed to upload cover image.',
+                        'message' => 'Failed to upload cover image/thumbnail.',
                         'error' => config('app.debug') ? $e->getMessage() : null,
                     ], 500);
                 }
@@ -950,8 +1042,8 @@ class ArtistDashboardController extends Controller
 
             $validated = $request->validate([
                 'title' => 'required|string|max:255',
-                'description' => 'nullable|string|max:2000',
-                'cover_image' => 'nullable|image|max:2048',
+                'description' => 'nullable|string',
+                'cover_image' => 'nullable|image',
                 'release_date' => 'nullable|date',
                 'is_public' => 'nullable|boolean',
                 'song_ids' => 'nullable|array',
@@ -1101,7 +1193,7 @@ class ArtistDashboardController extends Controller
                 $rules['title'] = 'required|string|max:255|min:1';
             }
             if (isset($input['description'])) {
-                $rules['description'] = 'nullable|string|max:2000';
+                $rules['description'] = 'nullable|string';
             }
             if (isset($input['release_date'])) {
                 $rules['release_date'] = 'nullable|date';
@@ -1110,7 +1202,11 @@ class ArtistDashboardController extends Controller
                 $rules['is_public'] = 'nullable|boolean';
             }
             if ($request->hasFile('cover_image')) {
-                $rules['cover_image'] = 'nullable|image|max:2048';
+                $rules['cover_image'] = 'nullable|image';
+            }
+            if (isset($input['song_ids'])) {
+                $rules['song_ids'] = 'nullable|array';
+                $rules['song_ids.*'] = 'integer|exists:songs,id';
             }
 
             // Convert boolean strings
@@ -1158,13 +1254,55 @@ class ArtistDashboardController extends Controller
                 $album->update($updateData);
             }
 
-            // Load relationships
-            $album->load(['artist', 'user']);
+            // Handle song_ids update - replace all songs in album with new list
+            if (isset($validated['song_ids'])) {
+                $songIds = $validated['song_ids'] ?? [];
+
+                // If song_ids array is provided (even if empty), update the songs
+                if (!empty($songIds)) {
+                    // Verify all songs belong to the artist
+                    $songs = Song::whereIn('id', $songIds)
+                        ->where('user_id', $user->id)
+                        ->get();
+
+                    if ($songs->count() !== count($songIds)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Some songs do not belong to you or do not exist.',
+                        ], 403);
+                    }
+                }
+
+                // Remove all current songs from this album (set album_id to null)
+                Song::where('album_id', $album->id)
+                    ->where('user_id', $user->id)
+                    ->update(['album_id' => null]);
+
+                // Add new songs to the album
+                if (!empty($songIds)) {
+                    Song::whereIn('id', $songIds)
+                        ->where('user_id', $user->id)
+                        ->update(['album_id' => $album->id]);
+                }
+            }
+
+            // Load relationships including songs
+            $album->load(['artist', 'user', 'songs' => function($query) {
+                $query->with(['album', 'languages', 'language', 'genre', 'artist']);
+            }]);
+
+            $message = 'Album updated successfully!';
+            if (isset($validated['song_ids'])) {
+                $songsCount = $album->songs()->count();
+                $message .= ' ' . $songsCount . ' song(s) in album.';
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Album updated successfully!',
-                'data' => $album->fresh(['artist', 'user']),
+                'message' => $message,
+                'data' => $album->fresh(['artist', 'user', 'songs' => function($query) {
+                    $query->with(['album', 'languages', 'language', 'genre', 'artist']);
+                }]),
             ]);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {

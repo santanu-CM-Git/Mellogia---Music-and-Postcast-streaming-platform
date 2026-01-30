@@ -25,6 +25,21 @@ class CategoryResource extends Resource
         return 'Music Management';
     }
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Podcast Categories';
+    }
+
+    public static function getModelLabel(): string
+    {
+        return 'Podcast Category';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'Podcast Categories';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema

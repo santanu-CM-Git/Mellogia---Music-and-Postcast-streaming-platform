@@ -29,8 +29,14 @@ class EditArtistProfile extends EditRecord
 
     protected function afterSave(): void
     {
-        $record = $this->record;
+        $record = $this->record->fresh(); // Refresh to get latest data
         $user = $record->user;
+        
+        // Check if user exists
+        if (!$user) {
+            return;
+        }
+        
         $newStatus = $record->status;
 
         // If status changed from approved to pending or rejected

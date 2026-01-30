@@ -51,6 +51,32 @@ class GenreResource extends Resource
                     ->maxLength(500)
                     ->rows(3)
                     ->columnSpanFull(),
+                Forms\Components\FileUpload::make('image')
+                    ->label('Genre Image')
+                    ->required(fn ($record) => !$record || empty($record->getRawOriginal('image')))
+                    ->image()
+                    ->disk('public')
+                    ->directory('genres')
+                    ->visibility('public')
+                    ->imageEditor()
+                    ->imageEditorAspectRatios([
+                        null,
+                        '16:9',
+                        '4:3',
+                        '1:1',
+                    ])
+                    ->maxSize(2048)
+                    ->helperText('Upload an image for this genre (max 2MB). Existing image will be displayed if available.')
+                    ->afterStateHydrated(function (Forms\Components\FileUpload $component, $state, $record) {
+                        // Use raw original value to bypass accessor
+                        if ($record && $record->exists) {
+                            $rawValue = $record->getRawOriginal('image');
+                            if ($rawValue) {
+                                $component->state($rawValue);
+                            }
+                        }
+                    })
+                    ->columnSpanFull(),
                 Forms\Components\Toggle::make('is_active')
                     ->label('Active')
                     ->default(true)
@@ -67,6 +93,9 @@ class GenreResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\ImageColumn::make('image')
+                    ->disk('public')
+                    ->circular(),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable(),

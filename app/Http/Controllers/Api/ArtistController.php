@@ -60,7 +60,7 @@ class ArtistController extends Controller
         $query->orderByRaw('(SELECT COUNT(*) FROM artist_user WHERE artist_user.artist_id = artist_profiles.id) DESC')
               ->orderBy('created_at', 'desc'); // Secondary sort for consistency
 
-        $artists = $query->paginate($request->get('per_page', 20));
+        $artists = $query->limit(10)->get();
 
         // Get authenticated user (works on public routes if token is provided)
         $user = auth('sanctum')->user();
@@ -73,7 +73,7 @@ class ArtistController extends Controller
         }
 
         // Transform the collection to add follow status
-        $artists->getCollection()->transform(function($artist) use ($followedArtistIds) {
+        $artists->transform(function($artist) use ($followedArtistIds) {
             // Check if this artist is in the followed list
             $artist->is_following = in_array($artist->id, $followedArtistIds);
             return $artist;

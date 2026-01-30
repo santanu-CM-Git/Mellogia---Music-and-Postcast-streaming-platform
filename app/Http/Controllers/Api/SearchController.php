@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Album;
 use App\Models\ArtistProfile;
 use App\Models\Playlist;
+use App\Models\Podcast;
 use App\Models\Song;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ class SearchController extends Controller
     public function search(Request $request)
     {
         $search = $request->get('q', '');
-        $type = $request->get('type', 'all'); // all, songs, artists, albums, playlists
+        $type = $request->get('type', 'all'); // all, songs, artists, albums, playlists, podcasts
         $sortBy = $request->get('sort_by', 'relevance');
         $sortOrder = $request->get('sort_order', 'desc');
         $perPage = $request->get('per_page', 20);
@@ -30,6 +31,7 @@ class SearchController extends Controller
                     'artists' => [],
                     'albums' => [],
                     'playlists' => [],
+                    'podcasts' => [],
                 ],
                 'message' => 'Please provide a search query',
             ]);
@@ -125,6 +127,33 @@ class SearchController extends Controller
             }
 
             $results['playlists'] = $playlistsQuery->with(['user', 'songs'])->paginate($perPage, ['*'], 'playlists_page');
+        }
+
+        // Search Podcasts
+        if ($type === 'all' || $type === 'podcasts') {
+            $podcastsQuery = Podcast::where('is_public', true)
+                ->where(function($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%")
+                      ->orWhereHas('artist', function($artistQuery) use ($search) {
+                          $artistQuery->where('artist_name', 'like', "%{$search}%");
+                      })
+                      ->orWhereHas('category', function($categoryQuery) use ($search) {
+                          $categoryQuery->where('name', 'like', "%{$search}%");
+                      });
+                });
+
+            if ($sortBy === 'title') {
+                $podcastsQuery->orderBy('title', $sortOrder);
+            } elseif ($sortBy === 'release_date') {
+                $podcastsQuery->orderBy('release_date', $sortOrder);
+            } elseif ($sortBy === 'price') {
+                $podcastsQuery->orderBy('price', $sortOrder);
+            } else {
+                $podcastsQuery->orderBy('created_at', $sortOrder);
+            }
+
+            $results['podcasts'] = $podcastsQuery->with(['artist', 'category'])->paginate($perPage, ['*'], 'podcasts_page');
         }
 
         return response()->json([
