@@ -278,6 +278,7 @@ class PlaylistController extends Controller
 
     public function destroy(Request $request, Playlist $playlist)
     {
+        // dd($request->all());
         // Ensure user owns the playlist
         if ($playlist->user_id !== $request->user()->id) {
             return response()->json([

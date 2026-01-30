@@ -23,14 +23,12 @@
                         <div class="navbar__brand">
                             <img src="{{ asset('frontend/assets/images/logo.png') }}" alt="">
                         </div>
-                        <button class="multisteps-form__progress-btn multisteps__progress__btn js-active" type="button" title="User Info">Your Favorite Genre</button>
+                        {{-- <button class="multisteps-form__progress-btn multisteps__progress__btn js-active" type="button" title="User Info">Your Favorite Genre</button> --}}
                     </div>
                     <form class="multisteps-form__form multisteps__form" id="genreForm">
                         @csrf
                         <div class="multisteps-form__panel multisteps__form__panel js-active" data-animation="fade">
-                            <a class="close__btn" href="{{ route('home') }}">
-                                <i class="icon__box"><img src="{{ asset('frontend/assets/images/cross-btn.svg') }}" alt="" /></i>
-                            </a>
+
                             <div class="multisteps-form__content multisteps__form__content">
                                 <h3 class="multisteps-form__title multisteps__form__title f__h1">What kind of Song do you like?</h3>
                                 <p>Minimum select 3 for continue</p>
@@ -43,7 +41,7 @@
                                 </fieldset>
 
                                 <div class="button-row button__row">
-                                    <a href="{{ route('home') }}" class="btn btn__wrap btn__white">Skip for Now</a>
+                                    {{-- <a href="{{ route('home') }}" class="btn btn__wrap btn__white">Skip for Now</a> --}}
                                     <button type="submit" class="btn btn__wrap" id="submitBtn">Continue</button>
                                 </div>
                             </div>
@@ -52,11 +50,65 @@
                 </div>
             </div>
         </div>
-        <div id="toast-container" style="position: fixed; top: 1rem; right: 1rem; z-index: 1050;"></div>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js" crossorigin="anonymous"></script>
         <script src="{{ asset('frontend/js/scripts.js') }}"></script>
         <script>
+            // Toast notification function (same as login page)
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.className = `toast-notification toast-${type}`;
+                toast.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    padding: 16px 24px;
+                    border-radius: 8px;
+                    color: white;
+                    font-size: 14px;
+                    z-index: 10000;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    animation: slideIn 0.3s ease-out;
+                    max-width: 400px;
+                    ${type === 'success' ? 'background-color: #10b981;' : 'background-color: #ef4444;'}
+                `;
+                toast.textContent = message;
+                document.body.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.animation = 'slideOut 0.3s ease-out';
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }, 3000);
+            }
+
+            // Add CSS animations
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                    to {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                }
+                @keyframes slideOut {
+                    from {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                    to {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
             // Genre image mapping
             const genreImageMap = {
                 'Arabic Pop': 'arabic.webp',
@@ -90,27 +142,6 @@
                     }
                 }
                 return '{{ asset("frontend/assets/images/pop.webp") }}';
-            }
-
-            function showToast(message, type = 'success') {
-                const toastContainer = document.getElementById('toast-container');
-                const toast = document.createElement('div');
-                toast.className = `toast align-items-center text-white bg-${type} border-0`;
-                toast.setAttribute('role', 'alert');
-                toast.setAttribute('aria-live', 'assertive');
-                toast.setAttribute('aria-atomic', 'true');
-                toast.innerHTML = `
-                    <div class="d-flex">
-                        <div class="toast-body">
-                            ${message}
-                        </div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                    </div>
-                `;
-                toastContainer.appendChild(toast);
-                const bootstrapToast = new bootstrap.Toast(toast);
-                bootstrapToast.show();
-                setTimeout(() => toast.remove(), 5000);
             }
 
             // Load genres from API
@@ -159,13 +190,13 @@
                         genresContainer.style.display = 'block';
                     } else {
                         loadingDiv.innerHTML = '<p class="text-danger">Failed to load genres. Please refresh the page.</p>';
-                        showToast('Failed to load genres. Please try again.', 'danger');
+                        showToast('Failed to load genres. Please try again.', 'error');
                     }
                 })
                 .catch(error => {
                     console.error('Error loading genres:', error);
                     loadingDiv.innerHTML = '<p class="text-danger">Error loading genres. Please refresh the page.</p>';
-                    showToast('Error loading genres. Please try again.', 'danger');
+                    showToast('Error loading genres. Please try again.', 'error');
                 });
             });
 
@@ -183,7 +214,7 @@
                 if (selectedGenres.length < 3) {
                     genreError.textContent = 'Please select at least 3 genres to continue.';
                     genreError.style.display = 'block';
-                    showToast('Please select at least 3 genres to continue.', 'danger');
+                    showToast('Please select at least 3 genres to continue.', 'error');
                     return;
                 }
 
@@ -208,7 +239,7 @@
                     if (data.success || !data.errors) {
                         showToast('Your favorite genres have been saved!', 'success');
                         setTimeout(() => {
-                            window.location.href = '{{ route("home") }}';
+                            window.location.href = '{{ route("language.show") }}';
                         }, 1500);
                     } else {
                         let errorMessage = 'Failed to save genres. Please try again.';
@@ -217,14 +248,14 @@
                         } else if (data.message) {
                             errorMessage = data.message;
                         }
-                        showToast(errorMessage, 'danger');
+                        showToast(errorMessage, 'error');
                         submitBtn.disabled = false;
                         submitBtn.textContent = 'Continue';
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showToast('An error occurred. Please try again.', 'danger');
+                    showToast('An error occurred. Please try again.', 'error');
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Continue';
                 });

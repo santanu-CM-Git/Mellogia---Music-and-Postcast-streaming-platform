@@ -823,4 +823,40 @@ class PodcastController extends Controller
         }
     }
 
+    public function share(Request $request, Podcast $podcast)
+    {
+        try {
+            // Check if podcast is public
+            if (!$podcast->is_public) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Podcast not found',
+                ], 404);
+            }
+
+            // Generate share URL using the podcast's ID
+            $shareUrl = url("/podcasts/{$podcast->id}");
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Share link generated!',
+                'data' => [
+                    'share_url' => $shareUrl,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error generating podcast share link: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+                'podcast_id' => $podcast->id ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while generating share link.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
 }

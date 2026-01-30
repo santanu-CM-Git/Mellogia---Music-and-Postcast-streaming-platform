@@ -179,8 +179,8 @@
                         const userName = data.user?.name || '';
                         const isNameEmpty = !userName || userName.trim() === '';
 
-                        // Show success toast
-                        showToast(data.message || 'Login successful!', 'success');
+                        // Show success alert
+                        showToast(data.message || 'Login successful!');
 
                         // Create web session
                         fetch('/login/create-session', {
@@ -282,10 +282,13 @@
                         if (data.data && data.data.otp) {
                             localStorage.setItem('login_otp', data.data.otp);
                             console.log('New OTP stored:', data.data.otp);
-                        }
 
-                        // Show success toast
-                        showToast(data.message || 'A new OTP has been sent to your email.', 'success');
+                            // Show OTP in toast alert
+                            showToast('OTP is ' + data.data.otp, 'success');
+                        } else {
+                            // Show success toast without OTP
+                            showToast(data.message || 'A new OTP has been sent to your email.', 'success');
+                        }
 
                         // Clear OTP inputs
                         otpInputs.forEach(input => input.value = '');

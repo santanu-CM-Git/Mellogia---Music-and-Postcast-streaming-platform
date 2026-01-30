@@ -186,10 +186,7 @@
                            </div>
                            <div class="links__wrap">
                               <div class="btn__link__wrap">
-                                 <a href="#"><i class="icon__box"><img src="${shareBtn}"></i>Share</a>
-                              </div>
-                              <div class="btn__link__wrap">
-                                 <a href="#"><i class="icon__box"><img src="${moreIcon}"></i>More</a>
+                                 <a href="#" class="share-album-btn" data-album-id="${album.id}"><i class="icon__box"><img src="${shareBtn}"></i>Share</a>
                               </div>
                            </div>
                         </div>
@@ -510,7 +507,7 @@
                            const token = localStorage.getItem('auth_token');
 
                            if (!token) {
-                              alert('Please login to like albums.');
+                              showToast('Please login to like albums.', 'warning');
                               return;
                            }
 
@@ -563,7 +560,7 @@
                            })
                            .catch(error => {
                               console.error('Error toggling like:', error);
-                              alert(error.message || 'An error occurred. Please try again.');
+                              showToast(error.message || 'An error occurred. Please try again.', 'error');
 
                               // Revert icon on error
                               if (originalIcon && originalSrc) {
@@ -587,7 +584,7 @@
                            const token = localStorage.getItem('auth_token');
 
                            if (!token) {
-                              alert('Please login to like songs.');
+                              showToast('Please login to like songs.', 'warning');
                               return;
                            }
 
@@ -640,7 +637,7 @@
                            })
                            .catch(error => {
                               console.error('Error toggling like:', error);
-                              alert(error.message || 'An error occurred. Please try again.');
+                              showToast(error.message || 'An error occurred. Please try again.', 'error');
 
                               // Revert icon on error
                               if (originalIcon && originalSrc) {
@@ -654,6 +651,94 @@
                            });
                         });
                      });
+
+                     // Add event listener for album share button
+                     document.querySelectorAll('.share-album-btn').forEach(btn => {
+                        btn.addEventListener('click', function(e) {
+                           e.preventDefault();
+                           const albumId = this.getAttribute('data-album-id');
+                           const token = localStorage.getItem('auth_token');
+
+                           // Disable button during request
+                           this.style.pointerEvents = 'none';
+                           this.style.opacity = '0.6';
+
+                           const headers = {
+                              'Accept': 'application/json',
+                              'Content-Type': 'application/json'
+                           };
+                           if (token) {
+                              headers['Authorization'] = 'Bearer ' + token;
+                           }
+
+                           fetch(`/api/albums/${albumId}/share`, {
+                              method: 'POST',
+                              headers: headers
+                           })
+                           .then(response => {
+                              if (!response.ok) {
+                                 if (response.status === 401) {
+                                    throw new Error('Unauthorized. Please login again.');
+                                 } else if (response.status === 404) {
+                                    throw new Error('Album not found.');
+                                 } else {
+                                    throw new Error('Failed to generate share link.');
+                                 }
+                              }
+                              return response.json();
+                           })
+                           .then(data => {
+                              if (data.success && data.data && data.data.share_url) {
+                                 const shareUrl = data.data.share_url;
+                                 
+                                 // Copy to clipboard
+                                 if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(shareUrl).then(() => {
+                                       alert('Share link copied to clipboard!');
+                                    }).catch(() => {
+                                       // Fallback if clipboard API fails
+                                       copyToClipboardFallback(shareUrl);
+                                    });
+                                 } else {
+                                    // Fallback for older browsers
+                                    copyToClipboardFallback(shareUrl);
+                                 }
+                              } else {
+                                 throw new Error(data.message || 'Failed to generate share link.');
+                              }
+                           })
+                           .catch(error => {
+                              console.error('Error sharing album:', error);
+                              alert(error.message || 'An error occurred. Please try again.');
+                           })
+                           .finally(() => {
+                              // Re-enable button
+                              this.style.pointerEvents = '';
+                              this.style.opacity = '';
+                           });
+                        });
+                     });
+
+                     // Fallback function to copy to clipboard
+                     function copyToClipboardFallback(text) {
+                        const textArea = document.createElement('textarea');
+                        textArea.value = text;
+                        textArea.style.position = 'fixed';
+                        textArea.style.left = '-999999px';
+                        textArea.style.top = '-999999px';
+                        document.body.appendChild(textArea);
+                        textArea.focus();
+                        textArea.select();
+                        try {
+                           document.execCommand('copy');
+                           alert('Share link copied to clipboard!');
+                        } catch (err) {
+                           console.error('Failed to copy:', err);
+                           // Show share URL in a prompt if copy fails
+                           prompt('Copy this share link:', text);
+                        }
+                        document.body.removeChild(textArea);
+                     }
                   } else {
                      albumSongsContainer.style.display = 'none';
                   }

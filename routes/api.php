@@ -34,6 +34,8 @@ Route::get('/languages', [LanguageController::class, 'index'])->name('api.langua
 
 Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 
+Route::get('/artists/popular', [ArtistController::class, 'popular'])->name('api.artists.popular');
+
 
 // Authentication routes
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');
@@ -71,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/albums/liked', [\App\Http\Controllers\Api\AlbumController::class, 'likedAlbums'])->name('api.albums.liked');
     Route::get('/albums/details/{album}', [\App\Http\Controllers\Api\AlbumController::class, 'albumDetails'])->name('api.albums.details');
     Route::post('/albums/{album}/toggle-like', [\App\Http\Controllers\Api\AlbumController::class, 'toggleLike'])->name('api.albums.toggle-like');
+    Route::post('/albums/{album}/share', [\App\Http\Controllers\Api\AlbumController::class, 'share'])->name('api.albums.share');
     // Route::get('/albums/{album}', [\App\Http\Controllers\Api\AlbumController::class, 'show'])->where('album', '^(?!biggest-hits$|toggle-like$|liked$|details$).+')->name('api.albums.show');
 
 
@@ -89,12 +92,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/podcasts/purchased', [\App\Http\Controllers\Api\PodcastController::class, 'purchasedPodcasts'])->name('api.podcasts.purchased');
     Route::post('/podcasts/{podcast}/toggle-like', [\App\Http\Controllers\Api\PodcastController::class, 'toggleLike'])->name('api.podcasts.toggle-like');
     Route::post('/podcasts/{podcast}/purchase', [\App\Http\Controllers\Api\PodcastController::class, 'purchase'])->name('api.podcasts.purchase');
+    Route::post('/podcasts/{podcast}/share', [\App\Http\Controllers\Api\PodcastController::class, 'share'])->name('api.podcasts.share');
     Route::get('/categories/{category}/podcasts', [CategoryController::class, 'podcasts'])->name('api.categories.podcasts');
     Route::get('/podcasts', [\App\Http\Controllers\Api\PodcastController::class, 'all'])->name('api.podcasts.all');
     Route::get('/podcasts/{podcast}', [\App\Http\Controllers\Api\PodcastController::class, 'show'])->name('api.podcasts.show');
 
     // Artists
-    Route::get('/artists/popular', [\App\Http\Controllers\Api\ArtistController::class, 'popular'])->name('api.artists.popular');
     Route::get('/artists/{artist}/details', [\App\Http\Controllers\Api\ArtistController::class, 'artistDetails'])->name('api.artists.details');
     // Route::get('/artists/{artist}', [\App\Http\Controllers\Api\ArtistController::class, 'show'])->where('artist', '^(?!popular$|details$).+')->name('api.artists.show');
     Route::post('/artists/{artist}/toggle-follow', [\App\Http\Controllers\Api\ArtistController::class, 'toggleFollow'])->name('api.artists.toggle-follow');
@@ -119,8 +122,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/playlists', [\App\Http\Controllers\Api\PlaylistController::class, 'store'])->name('api.playlists.store');
     Route::get('/playlists/{playlist}/details', [\App\Http\Controllers\Api\PlaylistController::class, 'playlistDetails'])->name('api.playlists.details');
     // Route::get('/playlists/{playlist}', [PlaylistController::class, 'show'])->name('api.playlists.show');
-    Route::put('/playlists/{playlist}', [\App\Http\Controllers\Api\PlaylistController::class, 'update'])->name('api.playlists.update');
+    Route::match(['post', 'put', 'patch'], '/playlists/{playlist}', [\App\Http\Controllers\Api\PlaylistController::class, 'update'])->name('api.playlists.update');
     Route::delete('/playlists/{playlist}', [\App\Http\Controllers\Api\PlaylistController::class, 'destroy'])->name('api.playlists.destroy');
+    Route::post('/playlists/{playlist}/delete', [\App\Http\Controllers\Api\PlaylistController::class, 'destroy'])->name('api.playlists.destroy.post');
     Route::post('/playlists/{playlist}/toggle-song', [\App\Http\Controllers\Api\PlaylistController::class, 'addSong'])->name('api.playlists.add-song');
     // Route::delete('/playlists/{playlist}/songs/{song}', [\App\Http\Controllers\Api\PlaylistController::class, 'removeSong'])->name('api.playlists.remove-song');
     // Route::post('/playlists/{playlist}/save', [PlaylistController::class, 'savePlaylist'])->name('api.playlists.save');

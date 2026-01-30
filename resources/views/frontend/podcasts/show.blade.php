@@ -11,13 +11,75 @@
          </div>
       </div>
 
+      <div id="videoSection" style="display: none;" class="mr__top__48">
+         <!-- Video player will be loaded here -->
+      </div>
       <div id="lockedSection" style="display: none;"></div>
       <div id="aboutSection" style="display: none;"></div>
    </div>
 
    <script>
+      // Toast notification function (same as login page)
+      function showToast(message, type = 'success') {
+         const toast = document.createElement('div');
+         toast.className = `toast-notification toast-${type}`;
+         toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            z-index: 10000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: slideIn 0.3s ease-out;
+            max-width: 400px;
+            ${type === 'success' ? 'background-color: #10b981;' : type === 'error' ? 'background-color: #ef4444;' : 'background-color: #3b82f6;'}
+         `;
+         toast.textContent = message;
+         document.body.appendChild(toast);
+
+         setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease-out';
+            setTimeout(() => {
+               toast.remove();
+            }, 300);
+         }, 3000);
+      }
+
+      // Add CSS animations if not already present
+      if (!document.getElementById('toast-animations')) {
+         const style = document.createElement('style');
+         style.id = 'toast-animations';
+         style.textContent = `
+            @keyframes slideIn {
+               from {
+                  transform: translateX(100%);
+                  opacity: 0;
+               }
+               to {
+                  transform: translateX(0);
+                  opacity: 1;
+               }
+            }
+            @keyframes slideOut {
+               from {
+                  transform: translateX(0);
+                  opacity: 1;
+               }
+               to {
+                  transform: translateX(100%);
+                  opacity: 0;
+               }
+            }
+         `;
+         document.head.appendChild(style);
+      }
+
       (function() {
          const podcastDetailsContainer = document.getElementById('podcastDetailsContainer');
+         const videoSection = document.getElementById('videoSection');
          const lockedSection = document.getElementById('lockedSection');
          const aboutSection = document.getElementById('aboutSection');
          const token = localStorage.getItem('auth_token');
@@ -62,6 +124,7 @@
             const likesCount = data.data.likes_count || 0;
             const isPurchased = data.data.is_purchased || false;
             const purchaseStatus = data.data.purchase_status || 'free';
+            const videoFile = podcast.video_file || null;
 
             // Fallback image
             const fallbackImage = '{{ asset("frontend/assets/images/img-6.webp") }}';
@@ -137,10 +200,7 @@
                      </div>
                      <div class="links__wrap">
                         <div class="btn__link__wrap">
-                           <a href="#"><i class="icon__box"><img src="${shareIcon}"></i>Share</a>
-                        </div>
-                        <div class="btn__link__wrap">
-                           <a href="#"><i class="icon__box"><img src="${moreIcon}"></i>More</a>
+                           <a href="#" class="share-podcast-btn" data-podcast-id="${podcastId}"><i class="icon__box"><img src="${shareIcon}"></i>Share</a>
                         </div>
                      </div>
                   </div>
@@ -149,8 +209,24 @@
 
             podcastDetailsContainer.innerHTML = detailsHTML;
 
-            // Show locked section if not purchased and has price
-            if (price > 0 && !isPurchased) {
+            // Show video player if purchased or free, otherwise show locked section
+            if (videoFile && (isPurchased || price === 0)) {
+               // User has access - show video player
+               const videoUrl = videoFile.startsWith('http') ? videoFile : '{{ asset("storage") }}/' + videoFile;
+               videoSection.innerHTML = `
+                  <div class="content__detail">
+                     <h2 class="f__h2 mr__bottom__24">Watch Episode</h2>
+                     <div style="position: relative; width: 100%; max-width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden;">
+                        <video id="podcastVideo" controls style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" preload="metadata">
+                           <source src="${videoUrl}" type="video/mp4">
+                           Your browser does not support the video tag.
+                        </video>
+                     </div>
+                  </div>
+               `;
+               videoSection.style.display = 'block';
+            } else if (price > 0 && !isPurchased) {
+               // Locked - show purchase section
                lockedSection.innerHTML = `
                   <div class="content__lock__screen mr__top__48">
                      <i class="icon__box">
@@ -189,7 +265,7 @@
                   const isLiked = btn.getAttribute('data-is-liked') === 'true';
 
                   if (!token) {
-                     alert('Please login to like podcasts');
+                     showToast('Please login to like podcasts', 'warning');
                      return;
                   }
 
@@ -207,13 +283,14 @@
                         btn.setAttribute('data-is-liked', data.data.is_liked);
                         const icon = btn.querySelector('img');
                         icon.src = data.data.is_liked ? heartActiveIcon : heartIcon;
+                        showToast(data.data.is_liked ? 'Podcast liked!' : 'Podcast unliked!', 'success');
                      } else {
-                        alert(data.message || 'Failed to update like status');
+                        showToast(data.message || 'Failed to update like status', 'error');
                      }
                   })
                   .catch(error => {
                      console.error('Error:', error);
-                     alert('Failed to update like status');
+                     showToast('Failed to update like status', 'error');
                   });
                });
             }
@@ -225,15 +302,18 @@
                   e.preventDefault();
                   const btn = this;
                   const podcastId = btn.getAttribute('data-podcast-id');
+                  const price = btn.getAttribute('data-price');
 
                   if (!token) {
-                     alert('Please login to purchase podcasts');
+                     showToast('Please login to purchase podcasts', 'warning');
                      return;
                   }
 
-                  if (!confirm('Are you sure you want to purchase this podcast?')) {
-                     return;
-                  }
+                  // Disable button during request
+                  btn.disabled = true;
+                  btn.style.opacity = '0.6';
+                  const originalText = btn.textContent;
+                  btn.textContent = 'Processing...';
 
                   fetch(`/api/podcasts/${podcastId}/purchase`, {
                      method: 'POST',
@@ -243,20 +323,151 @@
                         'Content-Type': 'application/json'
                      }
                   })
-                  .then(response => response.json())
+                  .then(async response => {
+                     const data = await response.json();
+                     
+                     if (!response.ok) {
+                        if (response.status === 401) {
+                           throw new Error('Unauthorized. Please login again.');
+                        } else if (response.status === 400) {
+                           throw new Error(data.message || 'Failed to purchase podcast.');
+                        } else if (response.status === 404) {
+                           throw new Error('Podcast not found.');
+                        } else {
+                           throw new Error(data.message || 'Failed to purchase podcast.');
+                        }
+                     }
+                     
+                     return data;
+                  })
                   .then(data => {
                      if (data.success) {
-                        alert('Podcast purchased successfully!');
-                        location.reload();
+                        showToast('Podcast purchased successfully!', 'success');
+                        
+                        // Hide locked section
+                        lockedSection.style.display = 'none';
+                        lockedSection.innerHTML = '';
+                        
+                        // Show video player if video file exists
+                        if (videoFile) {
+                           const videoUrl = videoFile.startsWith('http') ? videoFile : '{{ asset("storage") }}/' + videoFile;
+                           videoSection.innerHTML = `
+                              <div class="content__detail">
+                                 <h2 class="f__h2 mr__bottom__24">Watch Episode</h2>
+                                 <div style="position: relative; width: 100%; max-width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden;">
+                                    <video id="podcastVideo" controls style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" preload="metadata">
+                                       <source src="${videoUrl}" type="video/mp4">
+                                       Your browser does not support the video tag.
+                                    </video>
+                                 </div>
+                              </div>
+                           `;
+                           videoSection.style.display = 'block';
+                        }
                      } else {
-                        alert(data.message || 'Failed to purchase podcast');
+                        throw new Error(data.message || 'Failed to purchase podcast.');
                      }
                   })
                   .catch(error => {
                      console.error('Error:', error);
-                     alert('Failed to purchase podcast');
+                     showToast(error.message || 'Failed to purchase podcast', 'error');
+                     btn.disabled = false;
+                     btn.style.opacity = '1';
+                     btn.textContent = originalText;
                   });
                });
+            }
+
+            // Share button functionality
+            const shareBtn = document.querySelector('.share-podcast-btn');
+            if (shareBtn) {
+               shareBtn.addEventListener('click', function(e) {
+                  e.preventDefault();
+                  const btn = this;
+                  const podcastId = btn.getAttribute('data-podcast-id');
+
+                  // Disable button during request
+                  btn.style.pointerEvents = 'none';
+                  btn.style.opacity = '0.6';
+
+                  const headers = {
+                     'Accept': 'application/json',
+                     'Content-Type': 'application/json'
+                  };
+                  if (token) {
+                     headers['Authorization'] = 'Bearer ' + token;
+                  }
+
+                  fetch(`/api/podcasts/${podcastId}/share`, {
+                     method: 'POST',
+                     headers: headers
+                  })
+                  .then(async response => {
+                     const data = await response.json();
+                     
+                     if (!response.ok) {
+                        if (response.status === 401) {
+                           throw new Error('Unauthorized. Please login again.');
+                        } else if (response.status === 404) {
+                           throw new Error('Podcast not found.');
+                        } else {
+                           throw new Error(data.message || 'Failed to generate share link.');
+                        }
+                     }
+                     
+                     return data;
+                  })
+                  .then(data => {
+                     if (data.success && data.data && data.data.share_url) {
+                        const shareUrl = data.data.share_url;
+                        
+                        // Copy to clipboard
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                           navigator.clipboard.writeText(shareUrl).then(() => {
+                              alert('Share link copied to clipboard!');
+                           }).catch(() => {
+                              // Fallback if clipboard API fails
+                              copyToClipboardFallback(shareUrl);
+                           });
+                        } else {
+                           // Fallback for older browsers
+                           copyToClipboardFallback(shareUrl);
+                        }
+                     } else {
+                        throw new Error(data.message || 'Failed to generate share link.');
+                     }
+                  })
+                  .catch(error => {
+                     console.error('Error sharing podcast:', error);
+                     alert(error.message || 'An error occurred. Please try again.');
+                  })
+                  .finally(() => {
+                     // Re-enable button
+                     btn.style.pointerEvents = '';
+                     btn.style.opacity = '';
+                  });
+               });
+            }
+
+            // Fallback function to copy to clipboard
+            function copyToClipboardFallback(text) {
+               const textArea = document.createElement('textarea');
+               textArea.value = text;
+               textArea.style.position = 'fixed';
+               textArea.style.left = '-999999px';
+               textArea.style.top = '-999999px';
+               document.body.appendChild(textArea);
+               textArea.focus();
+               textArea.select();
+               try {
+                  document.execCommand('copy');
+                  alert('Share link copied to clipboard!');
+               } catch (err) {
+                  console.error('Failed to copy:', err);
+                  // Show share URL in a prompt if copy fails
+                  prompt('Copy this share link:', text);
+               }
+               document.body.removeChild(textArea);
             }
          })
          .catch(error => {

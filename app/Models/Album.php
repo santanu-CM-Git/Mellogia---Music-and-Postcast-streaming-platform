@@ -64,10 +64,14 @@ class Album extends Model
 
     /**
      * Get the route key for the model.
-     * Use slug generated from title for routing
+     * Use ID for admin/Filament routes, slug for frontend routes
      */
     public function getRouteKeyName()
     {
+        // Check if we're in admin/Filament context
+        if (request()->is('admin/*') || request()->is('filament/*')) {
+            return 'id';
+        }
         return 'slug';
     }
 
@@ -80,20 +84,36 @@ class Album extends Model
     }
 
     /**
-     * Resolve route binding using slug
+     * Resolve route binding using ID first, then slug
      */
     public function resolveRouteBinding($value, $field = null)
     {
-        // Try to find by ID first (for backward compatibility)
+        // If field is explicitly set, use it
+        if ($field) {
+            return $this->where($field, $value)->first();
+        }
+
+        // Try to find by ID first (for admin/Filament and numeric values)
+        if (is_numeric($value)) {
+            $album = $this->where('id', $value)->first();
+            if ($album) {
+                return $album;
+            }
+        }
+
+        // Try to find by ID even if value is not numeric (in case it's a string ID)
         $album = $this->where('id', $value)->first();
         if ($album) {
             return $album;
         }
 
-        // Find by slug generated from title
-        return $this->where('title', 'like', str_replace('-', ' ', $value))
-            ->orWhereRaw('LOWER(REPLACE(title, " ", "-")) = ?', [strtolower($value)])
+        // Find by slug generated from title (for frontend routes)
+        $slugValue = str_replace('-', ' ', $value);
+        $album = $this->where('title', 'like', $slugValue)
+            ->orWhereRaw('LOWER(REPLACE(REPLACE(REPLACE(title, " ", "-"), "_", "-"), ".", "-")) = ?', [strtolower($value)])
             ->first();
+
+        return $album;
     }
 
     /**

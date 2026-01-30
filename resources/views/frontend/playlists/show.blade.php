@@ -66,7 +66,6 @@
                const heartActive = '{{ asset("frontend/assets/images/general__heart-active.svg") }}';
                const heart = '{{ asset("frontend/assets/images/general__heart.svg") }}';
                const editIcon = '{{ asset("frontend/assets/images/edit.svg") }}';
-               const shareBtn = '{{ asset("frontend/assets/images/share-btn.svg") }}';
 
                const playlistImage = playlist.cover_image
                   ? (playlist.cover_image.startsWith('http') ? playlist.cover_image : '{{ asset("storage") }}/' + playlist.cover_image)
@@ -107,10 +106,7 @@
                         ${isOwner ? `
                         <div class="links__wrap">
                            <div class="btn__link__wrap">
-                              <a href="#"><i class="icon__box"><img src="${editIcon}"></i>Edit</a>
-                           </div>
-                           <div class="btn__link__wrap">
-                              <a href="#"><i class="icon__box"><img src="${shareBtn}"></i>Share</a>
+                              <a href="#" class="edit-playlist-btn" data-playlist-id="${playlist.id}"><i class="icon__box"><img src="${editIcon}"></i>Edit</a>
                            </div>
                         </div>
                         ` : ''}
@@ -125,7 +121,6 @@
                   let tableHTML = `
                      <div class="heading__section justify__content__space">
                         <h2 class="f__capitalize">Top Songs</h2>
-                        <a href="#" class="view__all__btn">View all</a>
                      </div>
                      <div class="list__table mr__top__16">
                         <table class="table">
@@ -237,7 +232,7 @@
                      const token = localStorage.getItem('auth_token');
 
                      if (!token) {
-                        alert('Please login to like songs.');
+                        showToast('Please login to like songs.', 'warning');
                         return;
                      }
 
@@ -280,7 +275,7 @@
                      })
                      .catch(error => {
                         console.error('Error toggling like:', error);
-                        alert(error.message || 'An error occurred. Please try again.');
+                        showToast(error.message || 'An error occurred. Please try again.', 'error');
                         if (originalIcon && originalSrc) {
                            originalIcon.src = originalSrc;
                         }
@@ -291,6 +286,19 @@
                      });
                   });
                });
+
+               // Edit playlist button handler
+               if (isOwner) {
+                  document.querySelectorAll('.edit-playlist-btn').forEach(btn => {
+                     btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const playlistId = this.getAttribute('data-playlist-id');
+                        // Store playlist data for edit modal
+                        window.currentPlaylistData = playlist;
+                        openEditPlaylistModal(playlist, playlistId);
+                     });
+                  });
+               }
             } else {
                playlistDetailsContainer.innerHTML = '<div style="text-align: center; padding: 4rem; color: #999;"><p>Playlist not found.</p></div>';
             }
@@ -300,5 +308,205 @@
             playlistDetailsContainer.innerHTML = '<div style="text-align: center; padding: 4rem; color: #999;"><p>Error loading playlist details. Please try again later.</p></div>';
          });
       })();
+
+      // Edit Playlist Modal Functions
+      function openEditPlaylistModal(playlist, playlistId) {
+         // Escape HTML to prevent XSS
+         const escapeHtml = (text) => {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+         };
+
+         const fallbackImage = '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
+         const currentCoverImage = playlist.cover_image
+            ? (playlist.cover_image.startsWith('http') ? playlist.cover_image : '{{ asset("storage") }}/' + playlist.cover_image)
+            : fallbackImage;
+
+         // Create modal overlay using Bootstrap modal structure
+         const modalOverlay = document.createElement('div');
+         modalOverlay.id = 'editPlaylistModal';
+         modalOverlay.className = 'modal modal__warp fade show';
+         modalOverlay.style.cssText = 'display: block;';
+
+         modalOverlay.innerHTML = `
+            <div class="modal-dialog modal__dialog">
+               <div class="modal-content modal__content">
+                  <button type="button" class="btn-close btn__close" id="closeEditModal" aria-label="Close"></button>
+                  <div class="modal-body modal__body">
+                     <div class="modal__form">
+                        <h3 class="f__h2 mr__bottom__24" style="color: #fff;">Edit Playlist</h3>
+                        <form id="editPlaylistForm">
+                           <div class="control-group control__group file-upload file__upload" id="file-upload-edit">
+                              <div class="image-box image__box" id="editImageBox">
+                                 <i class="icon__box" style="display: ${playlist.cover_image ? 'none' : 'flex'};"><img src="{{ asset('frontend/assets/images/Image-demo.svg') }}" alt=""></i>
+                                 <p>${playlist.cover_image ? 'Change Cover' : 'Add Cover'}</p>
+                                 <img src="${currentCoverImage}" alt="" style="display: ${playlist.cover_image ? 'block' : 'none'};">
+                              </div>
+                              <div class="controls" style="display: none;">
+                                 <input type="file" name="cover_image" id="editPlaylistCover" accept="image/*"/>
+                              </div>
+                              
+                              <div class="form__group">
+                                 <label for="editPlaylistName">Playlist Name</label>
+                                 <input class="form-control form__control" id="editPlaylistName" name="name" type="text" value="${escapeHtml(playlist.name || '')}" placeholder="e.g. My Awesome Playlist" required />
+                              </div>
+                              <div class="links__wrap justify__content__end mr__top__24" style="display: flex; gap: 12px; align-items: center;">
+                                 <a class="btn__wrap trans__bg__btn" href="javascript:void(0)" id="cancelEditPlaylist" style="margin: 0;">Cancel</a>
+                                 <button type="submit" class="btn btn__wrap" style="margin: 0;">Update</button>
+                              </div>
+                           </div>
+                        </form>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         `;
+
+         document.body.appendChild(modalOverlay);
+
+         // Image upload functionality (similar to create playlist modal)
+         const imageBox = document.querySelector('#editPlaylistModal .image-box');
+         const fileInput = document.getElementById('editPlaylistCover');
+         const controls = document.querySelector('#editPlaylistModal .controls');
+
+         if (imageBox && fileInput) {
+            imageBox.addEventListener('click', function() {
+               fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function(e) {
+               const file = e.target.files[0];
+               if (file) {
+                  const reader = new FileReader();
+                  reader.onload = function(e) {
+                     const img = imageBox.querySelector('img:not(.icon__box img)');
+                     const iconBox = imageBox.querySelector('.icon__box');
+                     if (img) {
+                        img.src = e.target.result;
+                        img.style.display = 'block';
+                     }
+                     if (iconBox) {
+                        iconBox.style.display = 'none';
+                     }
+                  };
+                  reader.readAsDataURL(file);
+               }
+            });
+         }
+
+         // Close modal handlers
+         document.getElementById('closeEditModal').addEventListener('click', closeEditModal);
+         document.getElementById('cancelEditPlaylist').addEventListener('click', closeEditModal);
+         modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) {
+               closeEditModal();
+            }
+         });
+
+         // Form submit handler
+         document.getElementById('editPlaylistForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            updatePlaylist(playlistId);
+         });
+
+         function closeEditModal() {
+            const modal = document.getElementById('editPlaylistModal');
+            if (modal) {
+               modal.classList.remove('show');
+               modal.style.display = 'none';
+               setTimeout(() => {
+                  if (modal.parentElement) {
+                     modal.parentElement.removeChild(modal);
+                  }
+               }, 300);
+            }
+         }
+      }
+
+      function updatePlaylist(playlistId) {
+         const token = localStorage.getItem('auth_token');
+         if (!token) {
+            showToast('Please login to edit playlists.', 'warning');
+            return;
+         }
+
+         const playlistName = document.getElementById('editPlaylistName').value.trim();
+         if (!playlistName) {
+            showToast('Playlist name is required.', 'error');
+            return;
+         }
+
+         const formData = new FormData();
+         formData.append('name', playlistName);
+         
+         const coverImage = document.getElementById('editPlaylistCover').files[0];
+         if (coverImage) {
+            formData.append('cover_image', coverImage);
+         }
+
+         const submitBtn = document.querySelector('#editPlaylistForm button[type="submit"]');
+         const originalText = submitBtn.textContent;
+         submitBtn.disabled = true;
+         submitBtn.textContent = 'Updating...';
+         submitBtn.style.opacity = '0.6';
+
+         fetch(`/api/playlists/${playlistId}`, {
+            method: 'POST',
+            headers: {
+               'Authorization': 'Bearer ' + token,
+               'Accept': 'application/json'
+            },
+            body: formData
+         })
+         .then(async response => {
+            const responseData = await response.json().catch(() => ({}));
+            
+            if (!response.ok) {
+               if (response.status === 401) {
+                  throw new Error('Unauthorized. Please login again.');
+               } else if (response.status === 403) {
+                  throw new Error('You do not have permission to edit this playlist.');
+               } else if (response.status === 422) {
+                  const errors = responseData.errors || {};
+                  const errorMessages = Object.values(errors).flat().join(', ');
+                  throw new Error(errorMessages || 'Validation failed.');
+               } else {
+                  throw new Error(responseData.message || 'Failed to update playlist.');
+               }
+            }
+            
+            return responseData;
+         })
+         .then(data => {
+            if (data.success) {
+               showToast(data.message || 'Playlist updated successfully!', 'success');
+               // Close modal
+               const modal = document.getElementById('editPlaylistModal');
+               if (modal) {
+                  modal.classList.remove('show');
+                  modal.style.display = 'none';
+                  setTimeout(() => {
+                     if (modal.parentElement) {
+                        modal.parentElement.removeChild(modal);
+                     }
+                  }, 300);
+               }
+               // Reload page to show updated playlist
+               setTimeout(() => {
+                  window.location.reload();
+               }, 1000);
+            } else {
+               throw new Error(data.message || 'Failed to update playlist.');
+            }
+         })
+         .catch(error => {
+            console.error('Error updating playlist:', error);
+            showToast(error.message || 'An error occurred. Please try again.', 'error');
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+            submitBtn.style.opacity = '1';
+         });
+      }
    </script>
 @endsection

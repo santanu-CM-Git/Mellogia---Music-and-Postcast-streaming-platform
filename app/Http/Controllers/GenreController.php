@@ -35,6 +35,6 @@ class GenreController extends Controller
             ]);
         }
 
-        return redirect()->route('home')->with('success', 'Your favorite genres have been saved!');
+        return redirect()->route('language.show')->with('success', 'Your favorite genres have been saved!');
     }
 }

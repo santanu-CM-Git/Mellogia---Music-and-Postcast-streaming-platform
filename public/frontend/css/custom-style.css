@@ -57,7 +57,7 @@ figure{margin:0;}
 .form__wrap .form-floating .form__control{font-size:var(--md-heading-font-size); color:rgba(255, 255, 255, 0.70); border-radius:var(--corner-radious-08); border:1px solid rgba(255, 255, 255, 0.25); background:rgba(26, 19, 28, 0.09); padding:var(--spacing-16); height:100%;}
 .form__wrap .form-floating input.form__control::placeholder{font-size:var(--md-heading-font-size); color:rgba(255, 255, 255, 0.70);}
 .form__bg .form__wrap .card-footer{padding:0; background-color:transparent; border-bottom:0px; }
-.form__bg .form__wrap .f__sml{color:rgba(255, 255, 255, 0.70);}
+.form__bg .form__wrap .f__sml{color:rgba(255, 255, 255, 0.70); font-size:var(--body-copy-sm);}
 .form__bg .form__wrap .f__sml span{color:#AD59E9; font-weight:var(--font-weight-bold);}
 .form__bg .form__wrap .f__sml a:hover{color:var(--font-color-white);}
 .form__bg .form__wrap p{text-align:center; color:var(--font-color-white);}
@@ -153,7 +153,7 @@ button.btn__wrap.submit__btn{margin-left:auto;}
 .multisteps__form__title{max-width:330px; width:100%; margin:0 auto; text-align:center; font-family:'Aeonik'; color:var(--font-color-white);}
 .multisteps__form__panel:last-child .multisteps__form__title{margin-top:var(--spacing-56);}
 .multisteps__form__content p{font-size:var(--md-heading-font-size); color:var(--font-color-white); margin-top:var(--spacing-24); text-align:center; font-family:'Aeonik';}
-.checkbox__group { display:flex; flex-wrap:wrap; justify-content:center; width:100%; margin-top:var(--spacing-32); & > * { 	margin:var(--spacing-20) 0rem; }}
+.multisteps__form .checkbox__group { display:flex !important; flex-wrap:wrap; justify-content:start; width:100%; margin-top:var(--spacing-32); & > * { 	margin:var(--spacing-20) 0rem; }}
 /* .checkbox__wrapper{} */
 .checkbox__wrapper h3{font-size:var(--body-copy-md); color:var(--font-color-white); text-align:center; font-family:'Aeonik'; margin-top:var(--spacing-16); text-transform:capitalize;}
 .checkbox__input{position:absolute; width:0px; white-space:nowrap;}
@@ -458,8 +458,8 @@ a.btn__wrap:hover i.icon__box svg path{stroke:#fff;}
 .links__wrap a.btn__wrap:hover{gap:var(--spacing-08);}
 .swiper__slide .card__footer a h3{color:var(--font-color-white);}
 .swiper__slide .card__footer a p{color:#BDBDBD; font-size:clamp(var(--sx-heading-font-size), 1.1vw, var(--body-copy-md));}
-
-
+.form__bg .form__wrap button#submitBtn{width:100%;}
+.multisteps__form .button__row{justify-content: end;}
 
 
 

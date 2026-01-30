@@ -63,9 +63,9 @@
                             </div>
                             <button type="submit" class="btn btn__wrap mr__top__24" id="submitBtn">Continue</button>
                         </form>
-                        <div class="mr__top__24 text-center">
+                        {{-- <div class="mr__top__24 text-center">
                             <p class="f__sm">Already have an account? <a href="{{ route('login') }}">Login here</a></p>
-                        </div>
+                        </div> --}}
                     </div>
                 </div>
             </div>
@@ -156,7 +156,7 @@
                         if (data.success) {
                             showToast(data.message || 'Profile updated successfully!', 'success');
                             setTimeout(() => {
-                                window.location.href = '{{ route("home") }}';
+                                window.location.href = '{{ route("genre.show") }}';
                             }, 1500);
                         } else {
                             let errorMessage = 'Failed to update profile. Please try again.';
@@ -180,7 +180,7 @@
                     // No token, use normal registration flow (submit to web route)
                     const form = document.getElementById('registerForm');
                     form.method = 'POST';
-                    form.action = '{{ route("register.step1") }}';
+                    form.action = '{{ route("register") }}';
                     form.submit();
                 }
             });

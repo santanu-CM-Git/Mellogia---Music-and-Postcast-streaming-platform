@@ -165,19 +165,22 @@
                             localStorage.setItem('login_otp', data.data.otp);
                             localStorage.setItem('login_email', data.data.email);
                             console.log('OTP stored:', data.data.otp);
+                            
+                            // Show OTP in toast alert
+                            showToast('OTP is ' + data.data.otp, 'success');
+                        } else {
+                            // Show success toast without OTP
+                            showToast(data.message || 'OTP has been sent to your email address.', 'success');
                         }
-
-                        // Show success toast
-                        showToast(data.message || 'OTP has been sent to your email address.', 'success');
 
                         // Redirect to OTP page after a short delay
                         setTimeout(() => {
                             window.location.href = '{{ route("login.otp") }}?email=' + encodeURIComponent(email);
                         }, 1500);
                     } else {
-                        // Show error toast
+                        // Show error alert
                         const errorMsg = data.errors && data.errors.email ? data.errors.email[0] : (data.message || 'Failed to send OTP. Please try again.');
-                        showToast(errorMsg, 'error');
+                        alert(errorMsg);
 
                         if (data.errors && data.errors.email) {
                             emailError.textContent = data.errors.email[0];

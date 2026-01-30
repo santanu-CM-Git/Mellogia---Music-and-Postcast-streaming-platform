@@ -515,5 +515,44 @@ class AlbumController extends Controller
             ], 500);
         }
     }
+
+    public function share(Request $request, Album $album)
+    {
+        try {
+            // Check if album is public and approved (or user owns it)
+            $user = $request->user();
+            $canSeeAlbum = false;
+            if ($user && $user->isArtist() && $album->user_id === $user->id) {
+                $canSeeAlbum = true;
+            } elseif ($album->is_public && $album->approval_status === 'approved') {
+                $canSeeAlbum = true;
+            }
+
+            if (!$canSeeAlbum) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Album not found',
+                ], 404);
+            }
+
+            // Generate share URL using the album's ID and slug
+            $slug = \Illuminate\Support\Str::slug($album->title);
+            $shareUrl = url("/albums/{$album->id}/{$slug}");
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Share link generated!',
+                'data' => [
+                    'share_url' => $shareUrl,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while generating share link.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
 }
 

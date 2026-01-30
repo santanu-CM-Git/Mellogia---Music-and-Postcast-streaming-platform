@@ -42,12 +42,12 @@ Route::get('/login/resend-otp', [LoginController::class, 'resendOtp'])->name('lo
 Route::post('/login/create-session', [LoginController::class, 'createWebSession'])->name('login.create-session');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('/register/step1', [RegisterController::class, 'step1'])->name('register.step1');
-Route::get('/register/email', [RegisterController::class, 'showStep2'])->name('register.step2');
-Route::post('/register/email', [RegisterController::class, 'step2'])->name('register.step2');
-Route::get('/register/otp', [RegisterController::class, 'showOtpForm'])->name('register.otp');
-Route::post('/register/verify-otp', [RegisterController::class, 'verifyOtp'])->name('register.verify-otp');
-Route::get('/register/resend-otp', [RegisterController::class, 'resendOtp'])->name('register.resend-otp');
+// Route::post('/register/step1', [RegisterController::class, 'step1'])->name('register.step1');
+// Route::get('/register/email', [RegisterController::class, 'showStep2'])->name('register.step2');
+// Route::post('/register/email', [RegisterController::class, 'step2'])->name('register.step2');
+// Route::get('/register/otp', [RegisterController::class, 'showOtpForm'])->name('register.otp');
+// Route::post('/register/verify-otp', [RegisterController::class, 'verifyOtp'])->name('register.verify-otp');
+// Route::get('/register/resend-otp', [RegisterController::class, 'resendOtp'])->name('register.resend-otp');
 Route::post('/register', [RegisterController::class, 'register']);
 
 // Google OAuth routes
@@ -55,10 +55,10 @@ Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('goo
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
 
 // Onboarding routes (must be authenticated)
-Route::middleware('auth')->group(function () {
-    Route::get('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('onboarding.show');
-    Route::post('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('onboarding.store');
-});
+// Route::middleware('auth')->group(function () {
+//     Route::get('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'show'])->name('onboarding.show');
+//     Route::post('/onboarding', [\App\Http\Controllers\OnboardingController::class, 'store'])->name('onboarding.store');
+// });
 
 // Stripe webhook (must be outside auth middleware)
 Route::post('/stripe/webhook', [\App\Http\Controllers\StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
@@ -68,6 +68,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/genre', [\App\Http\Controllers\GenreController::class, 'show'])->name('genre.show');
     Route::post('/genre', [\App\Http\Controllers\GenreController::class, 'store'])->name('genre.store');
+    Route::get('/language', [\App\Http\Controllers\LanguageController::class, 'show'])->name('language.show');
+    Route::post('/language', [\App\Http\Controllers\LanguageController::class, 'store'])->name('language.store');
+    Route::get('/artist', [\App\Http\Controllers\ArtistSelectionController::class, 'show'])->name('artist.show');
+    Route::post('/artist', [\App\Http\Controllers\ArtistSelectionController::class, 'store'])->name('artist.store');
 });
 
 // Song play route - public access (no auth required, subscription checks removed)
