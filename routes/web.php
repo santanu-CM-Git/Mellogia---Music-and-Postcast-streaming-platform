@@ -15,6 +15,10 @@ use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
+Route::prefix('artist')->name('artist.')->group(function () {
+    Route::get('/account-application', [ArtistProfileController::class, 'showApplication'])->name('account-application');
+    Route::get('/pending-status', [ArtistProfileController::class, 'showPendingStatus'])->name('pending-status');
+});
 Route::get('/search', [\App\Http\Controllers\SearchController::class, 'search'])->name('search');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
 // Artist details route (slug-based, supports both frontend and backend)

@@ -283,7 +283,7 @@ class ArtistDashboardController extends Controller
                 'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg', // Backward compatibility
                 'thumbnail' => 'nullable|image', // max:2048 is in kilobytes
                 'cover_image' => 'nullable|image', // Backward compatibility, max:2048 is in kilobytes
-                'duration' => 'nullable|integer|min:0',
+                'duration' => 'nullable',
                 'lyrics' => 'nullable|string',
                 'details' => 'nullable|string',
                 'language' => 'nullable', // Will be converted to language_id

@@ -17,15 +17,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'artist' => \App\Http\Middleware\EnsureUserIsArtist::class,
             'onboarding' => \App\Http\Middleware\EnsureOnboardingCompleted::class,
         ]);
-        
+
         // Trust proxies (needed for ngrok)
         $middleware->trustProxies(at: '*');
-        
+
         // Configure CORS for mobile app
         $middleware->api(prepend: [
             \Illuminate\Http\Middleware\HandleCors::class,
         ]);
-        
+
         // Exclude Stripe webhook from CSRF protection
         $middleware->validateCsrfTokens(except: [
             'stripe/webhook',

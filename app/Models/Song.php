@@ -42,7 +42,7 @@ class Song extends Model
     protected function casts(): array
     {
         return [
-            'duration' => 'integer',
+            // 'duration' => 'integer',
             'plays_count' => 'integer',
             'is_public' => 'boolean',
             'approval_status' => 'string',
