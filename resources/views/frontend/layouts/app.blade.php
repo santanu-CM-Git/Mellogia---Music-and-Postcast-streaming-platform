@@ -208,7 +208,7 @@
                            <div class="controls" style="display: none;">
                               <input type="file" name="cover_image" id="playlistCoverImage" accept="image/*"/>
                            </div>
-                           
+
                            <div class="form__group">
                               <label for="playlistName">Playlist Name</label>
                               <input class="form-control form__control" id="playlistName" name="name" type="text" placeholder="e.g. My Awesome Playlist" required />
@@ -714,7 +714,7 @@
       <script src="https://cdn.jsdelivr.net/gh/freeps2/a7rarpress@main/swiper-bundle.min.js"></script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.3.5/jquery.fancybox.js"></script>
       <script src="{{ asset('frontend/js/scripts.js') }}"></script>
-      
+
       <!-- Toast Notification System -->
       <script>
          // Toast Notification Function
@@ -774,7 +774,7 @@
             const loginPath = '{{ route("login") }}';
             const registerPath = '{{ route("register") }}';
 
-            // Allow access to login and register pages without token
+            // Allow access to login and register pages without token (artist pages use /artist/* and their own layout)
             if (currentPath === loginPath || currentPath === registerPath || currentPath.startsWith('/login') || currentPath.startsWith('/register')) {
                return; // Allow access to login/register pages
             }
@@ -851,7 +851,7 @@
                      artist: song.artist ? (song.artist.artist_name || song.artist.name || 'Unknown') : 'Unknown',
                      cover: song.cover_image || song.cover || '{{ asset("frontend/assets/images/Rectangle-2.webp") }}'
                   }));
-                  
+
                   // Update currentIndex if a song is currently playing
                   if (currentSong && currentSong.id) {
                      const songIndex = playlist.findIndex(s => s.id === currentSong.id);
@@ -860,7 +860,7 @@
                         console.log('Updated currentIndex to match playing song:', currentIndex);
                      }
                   }
-                  
+
                   console.log('Playlist set:', {
                      playlistLength: playlist.length,
                      currentIndex: currentIndex,
@@ -901,7 +901,7 @@
                } else {
                   currentIndex = songIndex;
                }
-               
+
                console.log('Current playlist state:', {
                   playlistLength: playlist.length,
                   currentIndex: currentIndex,
@@ -1092,11 +1092,11 @@
             // Update play/pause button icon
             function updatePlayPauseIcon() {
                if (!playPauseBtn) return;
-               
+
                // Re-query icons in case they were recreated
                let playIcon = playPauseBtn.querySelector('.play-icon');
                let pauseIcon = playPauseBtn.querySelector('.pause-icon');
-               
+
                // If icons don't exist, recreate them
                if (!playIcon || !pauseIcon) {
                   playPauseBtn.innerHTML = `
@@ -1111,14 +1111,14 @@
                   playIcon = playPauseBtn.querySelector('.play-icon');
                   pauseIcon = playPauseBtn.querySelector('.pause-icon');
                }
-               
+
                const loadingSpan = playPauseBtn.querySelector('.loading-indicator');
-               
+
                // Hide loading indicator
                if (loadingSpan) {
                   loadingSpan.style.display = 'none';
                }
-               
+
                if (audio && !audio.paused) {
                   playPauseBtn.classList.add('playing');
                   if (playIcon) {
@@ -1141,7 +1141,7 @@
                   }
                }
             }
-            
+
             // Initialize play/pause button state
             updatePlayPauseIcon();
 
@@ -1211,7 +1211,7 @@
                if (audio.duration && !isNaN(audio.duration) && isFinite(audio.duration)) {
                   durationEl.textContent = formatTime(audio.duration);
                   progressBar.max = 100;
-                  
+
                   // Update duration in any visible tables if the current song is displayed
                   const currentSongId = audio.dataset.songId;
                   if (currentSongId) {
@@ -1324,7 +1324,7 @@
                   playlistLength: playlist.length,
                   currentIndex: currentIndex
                });
-               
+
                updatePlayPauseIcon();
                progressBar.value = 0;
                progressBar.style.setProperty('--progress', '0%');
@@ -1497,7 +1497,7 @@
             // Open modal and load playlists
             async function openAddToPlaylistModal() {
                const token = localStorage.getItem('auth_token');
-               
+
                if (!token) {
                   showToast('Please log in to add songs to playlists.', 'warning');
                   return;
@@ -1546,7 +1546,7 @@
 
                   const result = await response.json();
                   console.log('Playlists API response:', result);
-                  
+
                   // Handle response format: { success: true, data: { playlists: [...], saved_playlists: [...] } }
                   let playlists = [];
                   if (result.success && result.data) {
@@ -1583,17 +1583,17 @@
             // Render playlists in modal
             function renderPlaylists(playlists) {
                const fallbackImage = '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
-               
+
                playlistListContainer.innerHTML = playlists.map(playlist => {
                   const playlistImage = playlist.cover_image
                      ? (playlist.cover_image.startsWith('http') ? playlist.cover_image : '{{ asset("storage") }}/' + playlist.cover_image)
                      : fallbackImage;
-                  
+
                   const songCount = playlist.songs_count || playlist.songs?.length || 0;
-                  
+
                   return `
-                     <div class="playlist-item" data-playlist-id="${playlist.id}" style="display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 8px; cursor: pointer; margin-bottom: 8px; transition: background-color 0.2s;" 
-                          onmouseover="this.style.backgroundColor='#2a2a2a'" 
+                     <div class="playlist-item" data-playlist-id="${playlist.id}" style="display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 8px; cursor: pointer; margin-bottom: 8px; transition: background-color 0.2s;"
+                          onmouseover="this.style.backgroundColor='#2a2a2a'"
                           onmouseout="this.style.backgroundColor='transparent'">
                         <div class="playlist-item-image" style="width: 60px; height: 60px; border-radius: 4px; overflow: hidden; flex-shrink: 0;">
                            <img src="${playlistImage}" alt="${playlist.name || 'Playlist'}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='${fallbackImage}'">
@@ -1647,7 +1647,7 @@
                         const modal = bootstrap.Modal.getInstance(modalElement);
                         if (modal) modal.hide();
                      }
-                     
+
                      // Show success message
                      showToast(data.message || 'Song added to playlist successfully!', 'success');
                   } else {

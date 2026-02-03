@@ -157,11 +157,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
-    // Artist profile routes
-    Route::get('/artist-profile/create', [\App\Http\Controllers\Api\ArtistProfileController::class, 'create'])->name('api.artist-profile.create'); //=>
-    Route::post('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'store'])->name('api.artist-profile.store'); //=>
-    Route::get('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'show'])->name('api.artist-profile.show'); //=>
-    Route::post('/artist-profile', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('api.artist-profile.update');
+    // Artist profile API: /api/artist-profile
+    Route::prefix('artist-profile')->name('api.artist-profile.')->group(function () {
+        Route::get('create', [ArtistProfileController::class, 'create'])->name('create');
+        Route::post('/', [ArtistProfileController::class, 'store'])->name('store');
+        Route::get('/', [ArtistProfileController::class, 'show'])->name('show');
+        Route::match(['put', 'patch'], '/', [ArtistProfileController::class, 'update'])->name('update');
+    });
 
     // Artist Dashboard routes
     Route::prefix('artist')->name('api-artist-dashboard.')->middleware(['artist'])->group(function () {

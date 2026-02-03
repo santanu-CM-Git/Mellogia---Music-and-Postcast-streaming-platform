@@ -16,12 +16,21 @@ class EnsureOnboardingCompleted
     public function handle(Request $request, Closure $next): Response
     {
         $user = auth()->user();
-        
+
+        // Allow artist-profile routes without onboarding (e.g. after submitting artist application)
+        if ($request->routeIs('artist-profile.*')) {
+            return $next($request);
+        }
+
         // Only check if user is authenticated
         if ($user && !$user->hasCompletedOnboarding()) {
             // Don't redirect if already on onboarding page
             if (!$request->routeIs('onboarding.*')) {
-                return redirect()->route('onboarding.show');
+                if (\Illuminate\Support\Facades\Route::has('onboarding.show')) {
+                    return redirect()->route('onboarding.show');
+                }
+                // Fallback if onboarding route is not defined (e.g. home)
+                return redirect()->route('home');
             }
         }
 

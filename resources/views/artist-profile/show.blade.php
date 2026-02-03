@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Storage;
         <div style="background-color: #2a2a2a; padding: 2rem; border-radius: 8px; margin-bottom: 2rem;">
             @if($profile->image)
                 <div style="text-align: center; margin-bottom: 1.5rem;">
-                    <img src="{{ Storage::url($profile->image) }}" alt="{{ $profile->artist_name }}" 
+                    <img src="{{ Storage::url($profile->image) }}" alt="{{ $profile->artist_name }}"
                          style="width: 200px; height: 200px; border-radius: 50%; object-fit: cover; border: 3px solid #1DB954;">
                 </div>
             @endif
@@ -76,7 +76,7 @@ use Illuminate\Support\Facades\Storage;
     @else
         <div style="text-align: center; padding: 2rem;">
             <p style="color: #e5e5e5; margin-bottom: 1.5rem;">You haven't applied for an artist account yet.</p>
-            <a href="{{ route('artist-profile.create') }}" 
+            <a href="{{ route('artist-profile.create') }}"
                style="display: inline-block; padding: 0.75rem 2rem; background-color: #1DB954; color: white; border-radius: 4px; text-decoration: none; font-weight: bold;">
                 Apply Now
             </a>
@@ -87,5 +87,11 @@ use Illuminate\Support\Facades\Storage;
         <a href="{{ route('home') }}" style="color: #1DB954; text-decoration: none;">← Back to Home</a>
     </div>
 </div>
+
+@if(session('success'))
+<script>
+    alert({{ json_encode(session('success')) }});
+</script>
+@endif
 @endsection
 

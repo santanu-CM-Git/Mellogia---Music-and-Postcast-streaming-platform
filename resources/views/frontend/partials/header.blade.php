@@ -26,9 +26,9 @@
             @endauth
          </li>
          <li>
-            <a href="{{ route('register') }}" class="btn__wrap btn__white">Create a free account</a>
+            <a id="headerArtistBtn" href="{{ route('artist.account-application') }}" class="btn__wrap btn__white">Create a free account</a>
          </li>
-         
+
          <!-- <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle dropdown__toggle" id="navbarDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"></a>
             <ul class="dropdown-menu dropdown__menu dropdown__menu__end" aria-labelledby="navbarDropdown">
@@ -40,3 +40,33 @@
       </ul>
    </div>
 </nav>
+<script>
+(function() {
+   function updateHeaderArtistBtn() {
+      var btn = document.getElementById('headerArtistBtn');
+      if (!btn) return;
+      var token = localStorage.getItem('auth_token');
+      var createUrl = '{{ route("artist.account-application") }}';
+      var myStudioUrl = '{{ route("artist-dashboard.index") }}';
+      if (!token) return;
+      fetch('/api/artist-profile/create', {
+         method: 'GET',
+         headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + token, 'X-Requested-With': 'XMLHttpRequest' },
+         credentials: 'same-origin'
+      })
+      .then(function(r) { return r.status === 401 ? null : r.json().then(function(d) { return d; }); })
+      .then(function(data) {
+         if (data && data.success === false) {
+            btn.textContent = 'My Studio';
+            btn.href = myStudioUrl;
+         }
+      })
+      .catch(function() {});
+   }
+   if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', updateHeaderArtistBtn);
+   } else {
+      updateHeaderArtistBtn();
+   }
+})();
+</script>

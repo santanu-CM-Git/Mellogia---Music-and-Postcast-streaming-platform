@@ -9,11 +9,55 @@ use Illuminate\Support\Facades\Storage;
 
 class ArtistProfileController extends Controller
 {
+    /**
+     * Show the pending status page when artist profile status is pending (from API/DB).
+     */
+    public function showPendingStatus()
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if (!$user->artistProfile) {
+            return redirect()->route('artist.account-application');
+        }
+
+        if ($user->artistProfile->status !== 'pending') {
+            return redirect()->route('artist-profile.show');
+        }
+
+        return view('frontend.artist-account-application-pending-status');
+    }
+
+    /**
+     * Show the artist account application page (public, used from "Create a free account").
+     */
+    public function showApplication()
+    {
+        $user = Auth::user();
+
+        if ($user && $user->artistProfile) {
+            if ($user->artistProfile->status === 'pending') {
+                return redirect()->route('artist.pending-status');
+            }
+            return redirect()->route('artist-profile.show')
+                ->with('info', 'You have already applied for an artist account.');
+        }
+
+        if ($user && $user->isArtist()) {
+            return redirect()->route('home')
+                ->with('info', 'You are already an approved artist.');
+        }
+
+        return view('frontend.artist-account-application');
+    }
 
     public function create()
     {
         $user = Auth::user();
-        
+
         // Check if user already has an artist profile
         if ($user->artistProfile) {
             return redirect()->route('artist-profile.show')
@@ -53,18 +97,31 @@ class ArtistProfileController extends Controller
             'status' => 'pending',
         ]);
 
-        return redirect()->route('artist-profile.show')
+        return redirect()->route('artist.pending-status')
             ->with('success', 'Your artist profile application has been submitted. Please wait for admin approval.');
     }
 
     public function show()
     {
         $user = Auth::user();
-        
+
         if (!$user->artistProfile) {
-            return redirect()->route('artist-profile.create');
+            return redirect()->route('artist.account-application');
         }
 
-        return view('artist-profile.show', compact('user'));
+        // If status is pending, show pending status page instead of profile page
+        if ($user->artistProfile->status === 'pending') {
+            return redirect()->route('artist.pending-status');
+        }
+
+        $profile = $user->artistProfile()
+            ->with(['songs', 'albums', 'podcasts'])
+            ->withCount('followers')
+            ->first();
+
+        return view('frontend.artist-profile', [
+            'profile' => $profile,
+            'user' => $user,
+        ]);
     }
 }

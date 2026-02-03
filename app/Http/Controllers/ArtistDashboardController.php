@@ -19,25 +19,25 @@ class ArtistDashboardController extends Controller
         $user = Auth::user();
         $artist = $user->artistProfile;
 
-        // If user has artist profile but it's not approved yet, they're pending approval
-        if ($artist && $artist->status !== 'approved') {
-            return redirect()->route('artist-profile.show')
-                ->with('info', 'Your artist profile is pending admin approval. You can access the dashboard once approved.');
-        }
-
-        // If user has no artist profile at all, redirect to create one
+        // If user has no artist profile at all, redirect to application page
         if (!$artist) {
-            return redirect()->route('artist-profile.create')
+            return redirect()->route('artist.account-application')
                 ->with('error', 'You need to create an artist profile first.');
         }
 
+        // If user has artist profile but it's not approved yet, redirect to pending status page
+        if ($artist->status !== 'approved') {
+            return redirect()->route('artist.pending-status')
+                ->with('info', 'Your artist profile is pending admin approval. You can access the dashboard once approved.');
+        }
+
+        $artist->loadCount(['followers', 'podcasts']);
         $stats = $this->getArtistStats($artist);
-        $analytics = $this->getArtistAnalytics($artist);
 
-        $recentSongs = $artist->songs()->latest()->take(5)->get();
-        $recentAlbums = $artist->albums()->latest()->take(5)->get();
-
-        return view('artist-dashboard.index', compact('artist', 'stats', 'analytics', 'recentSongs', 'recentAlbums'));
+        return view('frontend.artist-dashboard', [
+            'profile' => $artist,
+            'stats' => $stats,
+        ]);
     }
 
     // Songs Management
@@ -679,6 +679,13 @@ class ArtistDashboardController extends Controller
     {
         $songs = $artist->songs();
         $albums = $artist->albums();
+        $podcasts = $artist->podcasts();
+
+        // Paid podcast sales: count of purchases for this artist's podcasts
+        $paid_podcast_sales = 0;
+        if (class_exists(\App\Models\PodcastPurchase::class)) {
+            $paid_podcast_sales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcasts->pluck('id'))->count();
+        }
 
         return [
             'songs_count' => $songs->count(),
@@ -693,6 +700,8 @@ class ArtistDashboardController extends Controller
             'total_likes' => $songs->withCount('likedBy')->get()->sum('liked_by_count'),
             'total_followers' => $artist->followersCount(),
             'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
+            'earnings_this_month' => 0, // Placeholder until earnings tracking is implemented
+            'paid_podcast_sales' => $paid_podcast_sales,
         ];
     }
 
