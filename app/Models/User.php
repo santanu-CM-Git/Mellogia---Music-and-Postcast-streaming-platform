@@ -70,6 +70,11 @@ class User extends Authenticatable
         return $this->belongsTo(Subscription::class);
     }
 
+    public function userSubscriptions()
+    {
+        return $this->hasMany(UserSubscription::class);
+    }
+
     public function playlists()
     {
         return $this->hasMany(Playlist::class);
@@ -137,9 +142,19 @@ class User extends Authenticatable
             return true;
         }
 
-        // Check if user has an active paid subscription
-        return $this->subscription_id &&
-               ($this->subscription_expires_at === null || $this->subscription_expires_at->isFuture());
+        // No subscription = free plan by default
+        if (!$this->subscription_id) {
+            return true;
+        }
+
+        // Free plan (price = 0) is always considered active
+        $subscription = $this->subscription;
+        if ($subscription && (float) $subscription->price === 0.0) {
+            return true;
+        }
+
+        // Paid subscription: must not be expired
+        return $this->subscription_expires_at === null || $this->subscription_expires_at->isFuture();
     }
 
     public function isOnTrial(): bool

@@ -45,6 +45,11 @@ class Payment extends Model
         return $this->belongsTo(Podcast::class);
     }
 
+    public function userSubscription(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(UserSubscription::class);
+    }
+
     public function isSuccessful(): bool
     {
         return $this->status === 'succeeded';

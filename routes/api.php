@@ -36,6 +36,8 @@ Route::get('/categories', [CategoryController::class, 'index'])->name('api.categ
 
 Route::get('/artists/popular', [ArtistController::class, 'popular'])->name('api.artists.popular');
 
+// Active subscriptions (public – for pricing page)
+Route::get('/subscriptions/active', [\App\Http\Controllers\Api\SubscriptionController::class, 'active'])->name('api.subscriptions.active');
 
 // Authentication routes
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');
@@ -107,15 +109,17 @@ Route::middleware('auth:sanctum')->group(function () {
     // Route::get('/songs/{song}/stream-token', [\App\Http\Controllers\SecureStreamController::class, 'generateToken'])->name('api.songs.stream-token')->middleware('subscription');
 
     // Subscriptions
-    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('api.subscriptions.index');
-    Route::post('/subscriptions/{subscription}/subscribe', [SubscriptionController::class, 'subscribe'])->name('api.subscriptions.subscribe');
-    Route::get('/my-subscription', [SubscriptionController::class, 'mySubscription'])->name('api.subscriptions.my');
+    Route::get('/subscriptions', [\App\Http\Controllers\Api\SubscriptionController::class, 'index'])->name('api.subscriptions.index');
+    Route::get('/subscriptions/my-plan', [\App\Http\Controllers\Api\SubscriptionController::class, 'myActivePlan'])->name('api.subscriptions.my-plan');
+    Route::post('/subscriptions/{subscription}/subscribe', [\App\Http\Controllers\Api\SubscriptionController::class, 'subscribe'])->name('api.subscriptions.subscribe');
+    Route::get('/my-subscription', [\App\Http\Controllers\Api\SubscriptionController::class, 'mySubscription'])->name('api.subscriptions.my');
 
     // Stripe payment routes
     Route::post('/stripe/create-payment-intent/{subscription}', [\App\Http\Controllers\Api\StripeController::class, 'createPaymentIntent'])->name('api.stripe.create-payment-intent');
     Route::post('/stripe/confirm-payment', [\App\Http\Controllers\Api\StripeController::class, 'confirmPayment'])->name('api.stripe.confirm-payment');
 
-
+    // Billing – all payments for the current user
+    Route::get('/billing', [\App\Http\Controllers\Api\BillingController::class, 'index'])->name('api.billing.index');
 
     // Playlist management routes
     Route::get('/my-playlists', [\App\Http\Controllers\Api\PlaylistController::class, 'myPlaylists'])->name('api.playlists.my');

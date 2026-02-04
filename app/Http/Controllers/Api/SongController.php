@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Song;
+use App\Models\Subscription;
+use App\Models\UserSubscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -952,6 +954,42 @@ class SongController extends Controller
                 ], 404);
             }
 
+            // Always use latest active subscription for limit check (most recent purchase/period)
+            $activeUserSub = UserSubscription::where('user_id', $user->id)
+                ->active()
+                ->orderByDesc('purchase_date')
+                ->orderByDesc('id')
+                ->first();
+            $subscription = $user->subscription ?? Subscription::getFreePlan();
+
+            if ($activeUserSub) {
+                $songsLimit = $activeUserSub->songs_limit !== null ? (int) $activeUserSub->songs_limit : null;
+                $listensUsed = (int) $activeUserSub->listened_count;
+            } else {
+                // Fallback: no user_subscription row (e.g. free plan never purchased) – use plan + period count
+                $songsLimit = $subscription ? (int) $subscription->songs_limit : null;
+                $durationDays = $subscription ? (int) $subscription->duration : 30;
+                $periodStart = now()->subDays($durationDays > 0 ? $durationDays : 30);
+                $listensUsed = DB::table('song_play_history')
+                    ->where('user_id', $user->id)
+                    ->where('played_at', '>=', $periodStart)
+                    ->count();
+            }
+
+            // Enforce plan limit: if plan has a limit and user is at or over it, do not record
+            if ($songsLimit !== null && $listensUsed >= $songsLimit) {
+                return response()->json([
+                    'success' => false,
+                    'status' => 'listen_limit_exceeded',
+                    'message' => 'You have reached your plan\'s listen limit (' . $songsLimit . ' songs).',
+                    'data' => [
+                        'songs_limit' => $songsLimit,
+                        'listens_used' => $listensUsed,
+                        'plan_name' => $activeUserSub?->plan_name ?? $subscription?->name,
+                    ],
+                ], 403);
+            }
+
             // Check if already recorded in last 10 seconds to avoid duplicates
             $recentPlay = DB::table('song_play_history')
                 ->where('user_id', $user->id)
@@ -960,7 +998,7 @@ class SongController extends Controller
                 ->exists();
 
             if (!$recentPlay) {
-                // Record play history
+                // Record play history (only when under limit)
                 DB::table('song_play_history')->insert([
                     'user_id' => $user->id,
                     'song_id' => $song->id,
@@ -969,16 +1007,27 @@ class SongController extends Controller
                     'updated_at' => now(),
                 ]);
 
-                // Increment play count
+                // Increment listen count on active user_subscription when present
+                if ($activeUserSub) {
+                    $activeUserSub->increment('listened_count');
+                    $listensUsed = (int) $activeUserSub->fresh()->listened_count;
+                } else {
+                    $listensUsed += 1;
+                }
+
                 $song->incrementPlays();
             }
 
+            $planName = $activeUserSub?->plan_name ?? $subscription?->name;
             return response()->json([
                 'success' => true,
                 'message' => 'Play recorded successfully',
                 'data' => [
                     'song_id' => $song->id,
                     'plays_count' => $song->fresh()->plays_count,
+                    'songs_limit' => $songsLimit,
+                    'listens_used' => $listensUsed,
+                    'plan_name' => $planName,
                 ],
             ]);
         } catch (\Exception $e) {

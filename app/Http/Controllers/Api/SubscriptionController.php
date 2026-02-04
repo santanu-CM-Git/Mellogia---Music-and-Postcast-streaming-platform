@@ -3,36 +3,97 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use App\Models\Subscription;
+use App\Models\UserSubscription;
 use Illuminate\Http\Request;
 
 class SubscriptionController extends Controller
 {
+    /**
+     * List all subscriptions with the current user's active plan marked.
+     * GET /api/subscriptions
+     */
     public function index(Request $request)
     {
-        $subscriptions = Subscription::where('is_active', true)->get();
+        $subscriptions = $this->getActiveSubscriptions();
         $user = $request->user();
-        
+        $myPlanId = $user ? (int) $user->subscription_id : null;
+
         return response()->json([
             'success' => true,
             'data' => [
-                'subscriptions' => $subscriptions,
+                'subscriptions' => $this->formatSubscriptionsForApi($subscriptions, $myPlanId),
+                'my_plan_id' => $user?->subscription_id,
                 'user' => $user,
             ],
         ]);
     }
 
+    /**
+     * Active subscriptions API: returns only active, non-deleted plans.
+     * GET /api/subscriptions/active
+     * When authenticated, each plan includes is_my_plan (true for current user's plan).
+     */
+    public function active(Request $request)
+    {
+        $subscriptions = $this->getActiveSubscriptions();
+        $myPlanId = $request->user() ? (int) $request->user()->subscription_id : null;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'subscriptions' => $this->formatSubscriptionsForApi($subscriptions, $myPlanId),
+                'my_plan_id' => $request->user()?->subscription_id,
+            ],
+        ]);
+    }
+
+    /**
+     * Get active subscriptions (is_active = true, not soft-deleted).
+     */
+    private function getActiveSubscriptions()
+    {
+        return Subscription::where('is_active', true)->orderBy('price')->get();
+    }
+
+    /**
+     * Format subscription models for API response.
+     * @param  int|null  $myPlanId  Current user's subscription id to set is_my_plan
+     */
+    private function formatSubscriptionsForApi($subscriptions, $myPlanId = null)
+    {
+        $myPlanId = $myPlanId !== null ? (int) $myPlanId : null;
+
+        return $subscriptions->map(function (Subscription $s) use ($myPlanId) {
+            $planId = (int) $s->id;
+            return [
+                'id' => $s->id,
+                'name' => $s->name,
+                'description' => $s->description,
+                'price' => (float) $s->price,
+                'duration' => (int) $s->duration,
+                'duration_label' => (int) $s->duration === 1 ? '1 day' : ((int) $s->duration . ' days'),
+                'songs_limit' => $s->songs_limit,
+                'listen_limit_label' => $s->listen_limit_label,
+                'is_unlimited_listens' => $s->isUnlimitedListens(),
+                'is_active' => $s->is_active,
+                'is_my_plan' => $myPlanId !== null && $planId === $myPlanId,
+            ];
+        })->values()->all();
+    }
+
     public function subscribe(Request $request, Subscription $subscription)
     {
         $user = $request->user();
-        
+
         // If payment method is provided, use Stripe
         if ($request->has('payment_method_id') || $request->has('payment_intent_id')) {
             // Use Stripe payment flow
             $stripeController = new \App\Http\Controllers\Api\StripeController();
             return $stripeController->confirmPayment($request);
         }
-        
+
         // Calculate expiration date based on duration (dynamic parsing)
         $expiresAt = self::calculateExpirationDate($subscription->duration);
 
@@ -40,6 +101,37 @@ class SubscriptionController extends Controller
             'subscription_id' => $subscription->id,
             'subscription_expires_at' => $expiresAt,
             'trial_ends_at' => null, // End trial when subscribing
+        ]);
+
+        // Record payment (direct subscription, no Stripe)
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'subscription_id' => $subscription->id,
+            'amount' => $subscription->price,
+            'currency' => 'usd',
+            'status' => 'succeeded',
+            'description' => "Subscription: {$subscription->name}",
+            'paid_at' => now(),
+            'metadata' => [
+                'user_id' => $user->id,
+                'subscription_id' => $subscription->id,
+                'duration_days' => (int) $subscription->duration,
+                'expires_at' => $expiresAt->toIso8601String(),
+            ],
+        ]);
+
+        // Store user subscription record (plan details, validity, listen tracking)
+        UserSubscription::create([
+            'user_id' => $user->id,
+            'subscription_id' => $subscription->id,
+            'payment_id' => $payment->id,
+            'plan_name' => $subscription->name,
+            'price' => $subscription->price,
+            'currency' => 'usd',
+            'duration_days' => (int) $subscription->duration,
+            'songs_limit' => $subscription->songs_limit,
+            'purchase_date' => now(),
+            'expires_at' => $expiresAt,
         ]);
 
         return response()->json([
@@ -52,10 +144,70 @@ class SubscriptionController extends Controller
         ]);
     }
 
+    /**
+     * My active plan API: returns the current user's plan.
+     * Initially all users are on the free plan; they can subscribe to any plan.
+     * GET /api/subscriptions/my-plan
+     */
+    public function myActivePlan(Request $request)
+    {
+        $user = $request->user();
+
+        // If user has no subscription_id, assign free plan (initially all users go to free plan)
+        if (!$user->subscription_id) {
+            $freePlan = Subscription::getFreePlan();
+            if ($freePlan) {
+                $user->update(['subscription_id' => $freePlan->id]);
+                $user->refresh();
+            }
+        }
+
+        $plan = $user->subscription;
+        if (!$plan) {
+            $plan = Subscription::getFreePlan();
+        }
+
+        $isExpired = $user->subscription_expires_at && $user->subscription_expires_at->isPast();
+        $planData = $plan ? $this->formatOnePlanForApi($plan) : null;
+
+        if ($planData) {
+            $planData['subscription_expires_at'] = $user->subscription_expires_at?->toIso8601String();
+            $planData['is_expired'] = $isExpired;
+            $planData['is_free_plan'] = (float) $plan->price === 0.0;
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'plan' => $planData,
+                'has_active_subscription' => $user->hasActiveSubscription(),
+            ],
+        ]);
+    }
+
+    /**
+     * Format a single subscription for API response.
+     */
+    private function formatOnePlanForApi(Subscription $s): array
+    {
+        return [
+            'id' => $s->id,
+            'name' => $s->name,
+            'description' => $s->description,
+            'price' => (float) $s->price,
+            'duration' => (int) $s->duration,
+            'duration_label' => (int) $s->duration === 1 ? '1 day' : ((int) $s->duration . ' days'),
+            'songs_limit' => $s->songs_limit,
+            'listen_limit_label' => $s->listen_limit_label,
+            'is_unlimited_listens' => $s->isUnlimitedListens(),
+            'is_active' => $s->is_active,
+        ];
+    }
+
     public function mySubscription(Request $request)
     {
         $user = $request->user();
-        
+
         return response()->json([
             'success' => true,
             'data' => [

@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Subscription;
 use App\Models\Payment;
+use App\Models\Subscription;
+use App\Models\UserSubscription;
 use Illuminate\Http\Request;
 use Stripe\Stripe;
 use Stripe\PaymentIntent;
@@ -25,11 +26,11 @@ class StripeController extends Controller
     public function createPaymentIntent(Request $request, Subscription $subscription)
     {
         $user = $request->user();
-        
+
         try {
             // Create or retrieve Stripe customer
             $customer = $this->getOrCreateCustomer($user);
-            
+
             // Create payment intent
             $paymentIntent = PaymentIntent::create([
                 'amount' => (int)($subscription->price * 100), // Convert to cents
@@ -81,10 +82,10 @@ class StripeController extends Controller
         ]);
 
         $user = $request->user();
-        
+
         try {
             $paymentIntent = PaymentIntent::retrieve($request->payment_intent_id);
-            
+
             if ($paymentIntent->status !== 'succeeded') {
                 return response()->json([
                     'success' => false,
@@ -93,7 +94,7 @@ class StripeController extends Controller
             }
 
             $subscription = Subscription::findOrFail($request->subscription_id);
-            
+
             // Calculate expiration date
             $expiresAt = $this->calculateExpirationDate($subscription->duration);
 
@@ -112,6 +113,20 @@ class StripeController extends Controller
                     'paid_at' => now(),
                 ]);
             }
+
+            // Store user subscription record (plan details, validity, listen tracking)
+            UserSubscription::create([
+                'user_id' => $user->id,
+                'subscription_id' => $subscription->id,
+                'payment_id' => $payment?->id,
+                'plan_name' => $subscription->name,
+                'price' => $subscription->price,
+                'currency' => 'usd',
+                'duration_days' => (int) $subscription->duration,
+                'songs_limit' => $subscription->songs_limit,
+                'purchase_date' => now(),
+                'expires_at' => $expiresAt,
+            ]);
 
             return response()->json([
                 'success' => true,

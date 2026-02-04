@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section as SchemaSection;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -29,37 +30,54 @@ class SubscriptionResource extends Resource
     {
         return $schema
             ->schema([
-                Forms\Components\TextInput::make('name')
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\Textarea::make('description')
-                    ->maxLength(65535)
-                    ->columnSpanFull(),
-                Forms\Components\TextInput::make('price')
-                    ->required()
-                    ->numeric()
-                    ->prefix('$'),
-                Forms\Components\TextInput::make('duration')
-                    ->label('Duration (days)')
-                    ->required()
-                    ->numeric()
-                    ->placeholder('e.g., 15, 30, 45, 90')
-                    ->helperText('Enter number of days only. Examples: 15, 30, 45, 90')
-                    ->default(30)
-                    ->suffix('days')
-                    ->suffixAction(
-                        Actions\Action::make('help')
-                            ->icon('heroicon-o-question-mark-circle')
-                            ->tooltip('Enter only the number of days. For example: 15, 30, 45, 90')
-                    ),
+                SchemaSection::make('Plan details')
+                    ->schema([
+                        Forms\Components\TextInput::make('name')
+                            ->required()
+                            ->maxLength(255)
+                            ->placeholder('e.g. Free, Gold, Platinum'),
+                        Forms\Components\Textarea::make('description')
+                            ->maxLength(65535)
+                            ->columnSpanFull()
+                            ->rows(2),
+                    ])
+                    ->columns(1),
+                SchemaSection::make('Price & listen limit')
+                    ->description('Price varies by how many songs the user can listen to.')
+                    ->schema([
+                        Forms\Components\TextInput::make('price')
+                            ->required()
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('$')
+                            ->default(0)
+                            ->helperText('Use 0 for Free plan.'),
+                        Forms\Components\TextInput::make('songs_limit')
+                            ->label('Listen limit (songs)')
+                            ->numeric()
+                            ->nullable()
+                            ->minValue(1)
+                            ->integer()
+                            ->placeholder('e.g. 25, 100. Leave empty for unlimited')
+                            ->helperText('Max number of songs user can listen to. Leave empty = unlimited. You can change this anytime.'),
+                        Forms\Components\TextInput::make('duration')
+                            ->label('Duration')
+                            ->default(30)
+                            ->readOnly()
+                            ->dehydrated()
+                            ->dehydrateStateUsing(fn () => 30)
+                            ->suffix('days')
+                            ->helperText('Static: 30 days (1 month). Not editable.'),
+                    ])
+                    ->columns(3),
                 Forms\Components\TextInput::make('trial_days')
-                    ->label('Trial Days')
                     ->numeric()
-                    ->default(15)
-                    ->helperText('Number of free trial days for new users'),
+                    ->default(0)
+                    ->hidden(),
                 Forms\Components\TagsInput::make('features')
-                    ->placeholder('Add feature'),
+                    ->hidden(),
                 Forms\Components\Toggle::make('is_active')
+                    ->label('Active')
                     ->default(true),
             ]);
     }
@@ -70,45 +88,40 @@ class SubscriptionResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('bold'),
                 Tables\Columns\TextColumn::make('price')
                     ->money('USD')
-                    ->sortable(),
+                    ->sortable()
+                    ->formatStateUsing(fn ($state, $record) => $record->price == 0 ? 'Free' : '$' . number_format($state, 2)),
+                Tables\Columns\TextColumn::make('songs_limit')
+                    ->label('Listen limit')
+                    ->sortable()
+                    ->formatStateUsing(fn ($state) => $state === null ? 'Unlimited' : (int) $state . ' songs')
+                    ->badge()
+                    ->color(fn ($state) => $state === null ? 'success' : ($state <= 25 ? 'gray' : 'warning')),
                 Tables\Columns\TextColumn::make('duration')
                     ->badge()
                     ->formatStateUsing(function ($state): string {
-                        // If it's a number, display as days
                         $number = (int) $state;
                         if ($number > 0) {
                             return $number . ($number == 1 ? ' day' : ' days');
                         }
-                        
-                        // Fallback: try to parse if it's a string format
                         $state = strtolower(trim((string) $state));
-                        $state = str_replace('_', ' ', $state);
-                        
-                        if (preg_match('/(\d+)\s*(day|days)/i', $state, $matches)) {
-                            $number = (int) $matches[1];
-                            return $number . ($number == 1 ? ' day' : ' days');
-                        }
-                        
-                        // Extract just the number if it's a pure number string
                         if (preg_match('/(\d+)/', $state, $matches)) {
                             $number = (int) $matches[1];
                             return $number . ($number == 1 ? ' day' : ' days');
                         }
-                        
                         return ucfirst($state);
                     })
-                    ->color('warning'),
-                Tables\Columns\TextColumn::make('trial_days')
-                    ->label('Trial Days')
-                    ->sortable(),
+                    ->color('info'),
                 Tables\Columns\IconColumn::make('is_active')
-                    ->boolean(),
+                    ->boolean()
+                    ->label('Active'),
                 Tables\Columns\TextColumn::make('users_count')
                     ->counts('users')
-                    ->label('Users'),
+                    ->label('Users')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

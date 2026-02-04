@@ -10,6 +10,12 @@ class EditSubscription extends EditRecord
 {
     protected static string $resource = SubscriptionResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['duration'] = 30;
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

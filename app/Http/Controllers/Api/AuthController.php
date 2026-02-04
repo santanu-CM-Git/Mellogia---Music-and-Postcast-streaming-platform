@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Models\UserSubscription;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,20 +30,20 @@ class AuthController extends Controller
                 'password' => ['required', 'confirmed', Rules\Password::defaults()],
             ]);
 
-            // Create user
+            // Create user – initially on free plan
+            $freePlan = Subscription::getFreePlan();
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
+                'subscription_id' => $freePlan?->id,
             ]);
 
             // Fire registered event
             event(new Registered($user));
 
-            // Start trial period
-            // $subscription = \App\Models\Subscription::where('is_active', true)->first();
-            // $trialDays = $subscription?->trial_days ?? 15;
-            // $user->startTrial($trialDays);
+            // Store free-plan record in user_subscriptions for new user
+            $this->ensureFreeUserSubscription($user);
 
             // Create authentication token
             $token = $user->createToken('mobile-app')->plainTextToken;
@@ -164,26 +166,21 @@ class AuthController extends Controller
             $user = User::where('email', $email)->first();
 
             if (!$user) {
-                // Extract name from email (part before @) or use email as name
-                // $name = $request->input('name', explode('@', $email)[0]);
-
-                // Create new user
+                // Create new user – initially on free plan (login via email OTP)
+                $freePlan = Subscription::getFreePlan();
                 $user = User::create([
                     'name' => '',
                     'email' => $email,
                     'email_verified_at' => now(), // Email is verified via OTP
+                    'subscription_id' => $freePlan?->id,
                 ]);
 
                 // Fire registered event
                 event(new Registered($user));
             }
 
-            // Start trial if user doesn't have subscription
-            if (!$user->hasActiveSubscription() && !$user->trial_ends_at) {
-                $subscription = \App\Models\Subscription::where('is_active', true)->first();
-                $trialDays = $subscription?->trial_days ?? 15;
-                $user->startTrial($trialDays);
-            }
+            // Ensure free user has a record in user_subscriptions (new or existing free user)
+            $this->ensureFreeUserSubscription($user);
 
             // Create authentication token
             $token = $user->createToken('mobile-app')->plainTextToken;
@@ -426,17 +423,15 @@ class AuthController extends Controller
             $user = User::where('email', $googleUser->email)->first();
 
             if (!$user) {
+                // Create new user – initially on free plan
+                $freePlan = \App\Models\Subscription::getFreePlan();
                 $user = User::create([
                     'name' => $googleUser->name,
                     'email' => $googleUser->email,
                     'google_id' => $googleUser->id,
                     'email_verified_at' => now(),
+                    'subscription_id' => $freePlan?->id,
                 ]);
-
-                // Start trial period
-                $subscription = \App\Models\Subscription::where('is_active', true)->first();
-                $trialDays = $subscription?->trial_days ?? 15;
-                $user->startTrial($trialDays);
             } else {
                 // Update google_id if not set
                 if (!$user->google_id) {
@@ -444,11 +439,12 @@ class AuthController extends Controller
                     $user->save();
                 }
 
-                // Start trial if user doesn't have subscription
-                if (!$user->hasActiveSubscription() && !$user->trial_ends_at) {
-                    $subscription = \App\Models\Subscription::where('is_active', true)->first();
-                    $trialDays = $subscription?->trial_days ?? 15;
-                    $user->startTrial($trialDays);
+                // If user has no plan, assign free plan
+                if (!$user->subscription_id) {
+                    $freePlan = \App\Models\Subscription::getFreePlan();
+                    if ($freePlan) {
+                        $user->update(['subscription_id' => $freePlan->id]);
+                    }
                 }
             }
 
@@ -468,6 +464,44 @@ class AuthController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Ensure user has a free-plan record in user_subscriptions (for new or existing free users).
+     * Called on email login and register so free users get a row with plan details, validity, listen count.
+     */
+    private function ensureFreeUserSubscription(User $user): void
+    {
+        $freePlan = Subscription::getFreePlan();
+        if (!$freePlan) {
+            return;
+        }
+
+        // Ensure user is assigned free plan if they have no subscription
+        if (!$user->subscription_id) {
+            $user->update(['subscription_id' => $freePlan->id]);
+        }
+
+        // If user already has an active user_subscription, do nothing
+        if (UserSubscription::where('user_id', $user->id)->active()->exists()) {
+            return;
+        }
+
+        $durationDays = (int) $freePlan->duration ?: 365;
+        $expiresAt = now()->addDays($durationDays);
+
+        UserSubscription::create([
+            'user_id' => $user->id,
+            'subscription_id' => $freePlan->id,
+            'payment_id' => null,
+            'plan_name' => $freePlan->name,
+            'price' => $freePlan->price ?? 0,
+            'currency' => 'usd',
+            'duration_days' => $durationDays,
+            'songs_limit' => $freePlan->songs_limit,
+            'purchase_date' => now(),
+            'expires_at' => $expiresAt,
+        ]);
     }
 }
 
