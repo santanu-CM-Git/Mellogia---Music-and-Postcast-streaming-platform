@@ -67,6 +67,9 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->
 // Stripe webhook (must be outside auth middleware)
 Route::post('/stripe/webhook', [\App\Http\Controllers\StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
 
+// Invoice (public – anyone with the link can view)
+Route::get('/invoice/{payment}', [\App\Http\Controllers\InvoiceController::class, 'show'])->name('invoice.show');
+
 // Protected routes - Home page requires authentication
 Route::middleware('auth')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');

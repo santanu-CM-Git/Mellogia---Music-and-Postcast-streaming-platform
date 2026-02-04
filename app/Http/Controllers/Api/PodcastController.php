@@ -704,6 +704,9 @@ class PodcastController extends Controller
                 $podcast->amount_paid = $podcast->pivot->amount_paid ?? null;
                 $podcast->currency = $podcast->pivot->currency ?? 'usd';
                 $podcast->payment_id = $podcast->pivot->payment_id ?? null;
+                $podcast->invoice_url = $podcast->pivot->payment_id
+                    ? route('invoice.show', ['payment' => $podcast->pivot->payment_id])
+                    : null;
 
                 return $podcast;
             });

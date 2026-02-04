@@ -12,19 +12,23 @@ class SubscriptionController extends Controller
 {
     /**
      * List all subscriptions with the current user's active plan marked.
-     * GET /api/subscriptions
+     * GET /api/subscriptions (auth required).
+     * is_my_plan is based on user_subscriptions table (latest active record).
      */
     public function index(Request $request)
     {
         $subscriptions = $this->getActiveSubscriptions();
         $user = $request->user();
-        $myPlanId = $user ? (int) $user->subscription_id : null;
+        $myPlanId = $user ? $this->getMyPlanIdFromUserSubscription($user) : null;
+
+        $activeUserSub = $user ? $this->getActiveUserSubscriptionRecord($user) : null;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'subscriptions' => $this->formatSubscriptionsForApi($subscriptions, $myPlanId),
-                'my_plan_id' => $user?->subscription_id,
+                'my_plan_id' => $myPlanId,
+                'user_subscription' => $activeUserSub ? $this->formatUserSubscriptionForApi($activeUserSub) : null,
                 'user' => $user,
             ],
         ]);
@@ -33,20 +37,72 @@ class SubscriptionController extends Controller
     /**
      * Active subscriptions API: returns only active, non-deleted plans.
      * GET /api/subscriptions/active
-     * When authenticated, each plan includes is_my_plan (true for current user's plan).
+     * When authenticated, is_my_plan is based on user_subscriptions table.
      */
     public function active(Request $request)
     {
         $subscriptions = $this->getActiveSubscriptions();
-        $myPlanId = $request->user() ? (int) $request->user()->subscription_id : null;
+        $user = $request->user();
+        $myPlanId = $user ? $this->getMyPlanIdFromUserSubscription($user) : null;
+
+        $activeUserSub = $user ? $this->getActiveUserSubscriptionRecord($user) : null;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'subscriptions' => $this->formatSubscriptionsForApi($subscriptions, $myPlanId),
-                'my_plan_id' => $request->user()?->subscription_id,
+                'my_plan_id' => $myPlanId,
+                'user_subscription' => $activeUserSub ? $this->formatUserSubscriptionForApi($activeUserSub) : null,
             ],
         ]);
+    }
+
+    /**
+     * Get the user's latest active user_subscription record.
+     */
+    private function getActiveUserSubscriptionRecord($user): ?UserSubscription
+    {
+        return UserSubscription::where('user_id', $user->id)
+            ->active()
+            ->orderByDesc('purchase_date')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Get the user's current plan id from user_subscriptions (latest active), else user.subscription_id.
+     */
+    private function getMyPlanIdFromUserSubscription($user): ?int
+    {
+        $latest = $this->getActiveUserSubscriptionRecord($user);
+
+        if ($latest) {
+            return (int) $latest->subscription_id;
+        }
+
+        return $user->subscription_id !== null ? (int) $user->subscription_id : null;
+    }
+
+    /**
+     * Format user_subscription for API response.
+     */
+    private function formatUserSubscriptionForApi(UserSubscription $us): array
+    {
+        return [
+            'id' => $us->id,
+            'user_id' => $us->user_id,
+            'subscription_id' => $us->subscription_id,
+            'plan_name' => $us->plan_name,
+            'price' => (float) $us->price,
+            'currency' => $us->currency,
+            'duration_days' => (int) $us->duration_days,
+            'songs_limit' => $us->songs_limit,
+            'listen_limit_label' => $us->songs_limit === null ? 'Unlimited' : ((int) $us->songs_limit . ' songs'),
+            'purchase_date' => $us->purchase_date?->toIso8601String(),
+            'expires_at' => $us->expires_at?->toIso8601String(),
+            'listened_count' => (int) $us->listened_count,
+            'is_active' => $us->isActive(),
+        ];
     }
 
     /**

@@ -78,10 +78,10 @@ class ArtistProfileController extends Controller
 
             // Validate request data
             $validated = $request->validate([
-                'artist_name' => 'required|string|max:255',
-                'bio' => 'nullable|string|max:2000',
-                'image' => 'nullable|image|max:2048',
-                'cover_photo' => 'nullable|image|max:2048',
+                'artist_name' => 'required|string',
+                'bio' => 'nullable|string',
+                'image' => 'nullable|image',
+                'cover_photo' => 'nullable|image',
             ]);
 
             // Create artist profile

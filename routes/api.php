@@ -135,7 +135,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Route::post('/playlists/{playlist}/unsave', [PlaylistController::class, 'unsavePlaylist'])->name('api.playlists.unsave');
     // Route::post('/playlists/{playlist}/share', [PlaylistController::class, 'share'])->name('api.playlists.share');
     // Route::post('/playlists/{playlist}/toggle-public', [PlaylistController::class, 'togglePublic'])->name('api.playlists.toggle-public');
-    Route::post('/songs/{song}/share', [PlaylistController::class, 'shareSong'])->name('api.songs.share');
+    Route::post('/songs/{song}/share', [\App\Http\Controllers\Api\PlaylistController::class, 'shareSong'])->name('api.songs.share');
 
     // User -> Artist follow/unfollow routes
 
@@ -163,10 +163,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Artist profile API: /api/artist-profile
     Route::prefix('artist-profile')->name('api.artist-profile.')->group(function () {
-        Route::get('create', [ArtistProfileController::class, 'create'])->name('create');
-        Route::post('/', [ArtistProfileController::class, 'store'])->name('store');
-        Route::get('/', [ArtistProfileController::class, 'show'])->name('show');
-        Route::match(['put', 'patch'], '/', [ArtistProfileController::class, 'update'])->name('update');
+        Route::get('create', [\App\Http\Controllers\Api\ArtistProfileController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\Api\ArtistProfileController::class, 'store'])->name('store');
+        Route::get('/', [\App\Http\Controllers\Api\ArtistProfileController::class, 'show'])->name('show');
+        Route::match(['put', 'patch'], '/', [\App\Http\Controllers\Api\ArtistProfileController::class, 'update'])->name('update');
     });
 
     // Artist Dashboard routes

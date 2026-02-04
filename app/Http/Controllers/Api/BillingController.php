@@ -24,6 +24,7 @@ class BillingController extends Controller
         $data = $payments->map(function ($payment) {
             return [
                 'id' => $payment->id,
+                'invoice_url' => route('invoice.show', $payment),
                 'subscription_id' => $payment->subscription_id,
                 'subscription' => $payment->subscription ? [
                     'id' => $payment->subscription->id,
