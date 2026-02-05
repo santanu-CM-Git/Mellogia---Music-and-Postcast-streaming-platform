@@ -64,6 +64,24 @@
                      Podcast
                   </a>
                </li>
+               <li>
+                  <a class="nav-link nav__link" href="{{ route('subscriptions.index') }}">
+                     <i class="nav__link__icon">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <g clip-path="url(#clip0_1678_5402)">
+                              <path d="M16.2067 10.1712L16.3786 8.34472C16.5136 6.91027 16.5811 6.19304 16.3357 5.89655C16.203 5.73617 16.0225 5.6379 15.8295 5.62095C15.4727 5.58961 15.0247 6.09967 14.1286 7.1198C13.6651 7.64737 13.4335 7.91115 13.1749 7.95203C13.0318 7.9746 12.8858 7.95135 12.7535 7.88482C12.5149 7.76467 12.3557 7.43859 12.0374 6.78638L10.3598 3.34864C9.7584 2.11621 9.45765 1.5 9 1.5C8.54235 1.5 8.2416 2.11621 7.64017 3.34864L5.96255 6.78639C5.64427 7.43859 5.48513 7.76467 5.24644 7.88482C5.11419 7.95135 4.96825 7.9746 4.82503 7.95203C4.56654 7.91115 4.33483 7.64737 3.8714 7.1198C2.97531 6.09967 2.52726 5.58961 2.17049 5.62095C1.97749 5.6379 1.79698 5.73617 1.66424 5.89655C1.41885 6.19304 1.48635 6.91027 1.62136 8.34472L1.79325 10.1712C2.07649 13.1806 2.21811 14.6854 3.10507 15.5926C3.99203 16.5 5.32138 16.5 7.98007 16.5H10.0199C12.6786 16.5 14.008 16.5 14.8949 15.5926C15.7819 14.6854 15.9235 13.1806 16.2067 10.1712Z" stroke="#939393" stroke-width="1.5"/>
+                              <path d="M8.35942 9.39212C8.64442 8.88084 8.78692 8.62524 9 8.62524C9.21307 8.62524 9.35557 8.88084 9.64057 9.39212L9.7143 9.52442C9.79522 9.66969 9.83572 9.74229 9.89887 9.79022C9.96202 9.83814 10.0406 9.85599 10.1979 9.89154L10.3411 9.92394C10.8945 10.0491 11.1712 10.1117 11.2371 10.3235C11.3029 10.5352 11.1142 10.7558 10.737 11.197L10.6393 11.3111C10.5322 11.4365 10.4785 11.4992 10.4544 11.5767C10.4303 11.6543 10.4384 11.7379 10.4546 11.9051L10.4694 12.0575C10.5264 12.6461 10.555 12.9404 10.3826 13.0712C10.2102 13.2021 9.95115 13.0828 9.43297 12.8442L9.29895 12.7825C9.15165 12.7147 9.07807 12.6808 9 12.6808C8.92192 12.6808 8.84835 12.7147 8.70105 12.7825L8.56702 12.8442C8.04885 13.0828 7.7898 13.2021 7.61737 13.0712C7.44505 12.9404 7.47357 12.6461 7.5306 12.0575L7.54537 11.9051C7.56157 11.7379 7.56967 11.6543 7.5456 11.5767C7.52145 11.4992 7.46785 11.4365 7.36063 11.3111L7.26302 11.197C6.88572 10.7558 6.69709 10.5352 6.76292 10.3235C6.82876 10.1117 7.10547 10.0491 7.65892 9.92394L7.8021 9.89154C7.95937 9.85599 8.03797 9.83814 8.10112 9.79022C8.16427 9.74229 8.20477 9.66969 8.2857 9.52442L8.35942 9.39212Z" stroke="#939393"/>
+                           </g>
+                           <defs>
+                              <clipPath id="clip0_1678_5402">
+                                 <rect width="18" height="18" fill="white"/>
+                              </clipPath>
+                           </defs>
+                        </svg>
+                     </i>
+                     Subscription
+                  </a>
+               </li>
                <div class="sidenav__menu__heading mr__top__08">YOUR LIBRARY</div>
                <li>
                   <a class="nav-link nav__link" href="{{ route('songs.liked') }}">
@@ -121,21 +139,37 @@
                   <a class="btn__wrap btn__white mr__top__24" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#createPlaylistModal">Create Playlist</a>
                </div>
                <div class="sidebar__linear__bg__card mr__top__20">
-                  <div class="card__header">
-                     <h3>Free Trial</h3>
-                     <p>$0 <span>for</span> 1 month</p>
-                  </div>
-                  <div class="card__body">
-                     <ul>
-                        <li>Stream Song with ads</li>
-                        <li>Create up to 3 playlists</li>
-                        <li>Like songs & follow artists</li>
-                        <li>Podcasts access</li>
-                        <li>Standard audio quality</li>
-                     </ul>
-                     <a class="btn__wrap btn__purple mr__top__24" href="#">Upgrade Your Plan</a>
-                  </div>
-               </div>
+                <div class="card__header">
+                   <i class="icon__box">
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                         <path d="M7.50244 14.9938V4.165L17.5058 2.49902V13.3278" stroke="white" stroke-width="1.66597" stroke-linecap="round" stroke-linejoin="round"/>
+                         <path d="M5.00181 17.4928C6.38298 17.4928 7.50264 16.374 7.50264 14.9938C7.50264 13.6137 6.38298 12.4949 5.00181 12.4949C3.62064 12.4949 2.50098 13.6137 2.50098 14.9938C2.50098 16.374 3.62064 17.4928 5.00181 17.4928Z" stroke="white" stroke-width="1.66597" stroke-linecap="round" stroke-linejoin="round"/>
+                         <path d="M15.0052 15.8268C16.3864 15.8268 17.5061 14.708 17.5061 13.3278C17.5061 11.9477 16.3864 10.8289 15.0052 10.8289C13.6241 10.8289 12.5044 11.9477 12.5044 13.3278C12.5044 14.708 13.6241 15.8268 15.0052 15.8268Z" stroke="white" stroke-width="1.66597" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                   </i>
+                   <div class="plan__wrap">
+                      <h3>{{ $planName ?? 'Free Plan' }}</h3>
+                      <p><span>${{ number_format($planPrice ?? 0, 0) }}/month</span></p>
+                   </div>
+                   <div class="plan__card"><span>Active</span></div>
+                </div>
+                <div class="card__body">
+                   <div class="plan__card__usage">
+                      <div class="plan__card__usage__label">
+                         <i>
+                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6 12V3.33333L14 2V10.6667" stroke="#D1D5DC" stroke-width="1.33278" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M4 14C5.10457 14 6 13.1046 6 12C6 10.8954 5.10457 10 4 10C2.89543 10 2 10.8954 2 12C2 13.1046 2.89543 14 4 14Z" stroke="#D1D5DC" stroke-width="1.33278" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 12.6667C13.1046 12.6667 14 11.7713 14 10.6667C14 9.56218 13.1046 8.66675 12 8.66675C10.8954 8.66675 10 9.56218 10 10.6667C10 11.7713 10.8954 12.6667 12 12.6667Z" stroke="#D1D5DC" stroke-width="1.33278" stroke-linecap="round" stroke-linejoin="round"/>
+                         </svg>
+                         </i>
+                         <span>Song Played</span>
+                      </div>
+                      <div class="count">{{ $usageLabel ?? '0/05' }}</div>
+                   </div>
+                   <a class="btn__wrap btn__purple mr__top__24" href="{{ route('subscriptions.index') }}">View Plans</a>
+                </div>
+             </div>
             </ul>
          </div>
       </div>

@@ -1,9 +1,11 @@
 <nav class="navbar navbar-expand navbar__top">
    <div class="container-fluid container__fluid">
       <a class="navbar-brand navbar__brand" href="{{ env('APP_URL') }}"><img src="{{ asset('frontend/assets/images/logo.png') }}" alt=""></a>
-      <button class="btn btn-link btn__link" id="sidebarToggle" href="#!"><i class="fas fa-bars"></i></button>
+      <button class="btn btn-link btn__link" id="sidebarToggle" href="#!"><i class="fas fa-bars"><svg width="17" height="12" viewBox="0 0 17 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15.8333 1.66667H0.833333C0.333333 1.66667 0 1.33333 0 0.833333C0 0.333333 0.333333 0 0.833333 0H15.8333C16.3333 0 16.6667 0.333333 16.6667 0.833333C16.6667 1.33333 16.3333 1.66667 15.8333 1.66667ZM15.8333 6.66667H0.833333C0.333333 6.66667 0 6.33333 0 5.83333C0 5.33333 0.333333 5 0.833333 5H15.8333C16.3333 5 16.6667 5.33333 16.6667 5.83333C16.6667 6.33333 16.3333 6.66667 15.8333 6.66667ZM15.8333 11.6667H0.833333C0.333333 11.6667 0 11.3333 0 10.8333C0 10.3333 0.333333 10 0.833333 10H15.8333C16.3333 10 16.6667 10.3333 16.6667 10.8333C16.6667 11.3333 16.3333 11.6667 15.8333 11.6667Z" fill="white"/>
+     </svg></i></button>
       <form>
-         <div class="input-group input__group">
+         <div class="input-group input__group search__hide">
             <button class="btn search__btn" id="btn__navbar__search" type="button">
                <i class="fas fa-search">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -37,6 +39,22 @@
                <li><a class="dropdown-item dropdown__item" href="#!">Logout</a></li>
             </ul>
             </li> -->
+            <div class="responsive__btn">
+                <div class="container-fluid container__fluid">
+                   <form>
+                      <div class="input-group input__group">
+                         <button class="btn search__btn" id="btn__navbar__search" type="button">
+                            <i class="fas fa-search">
+                               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="#B3B3B3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                               </svg>
+                            </i>
+                         </button>
+                         <input class="form-control form__control" type="text" placeholder="What do you want to play?" aria-label="What do you want to play?" aria-describedby="btn__navbar__search" />
+                      </div>
+                   </form>
+                </div>
+             </div>
       </ul>
    </div>
 </nav>

@@ -22,6 +22,11 @@ class EnsureOnboardingCompleted
             return $next($request);
         }
 
+        // Allow subscription routes so subscription page opens without redirect
+        if ($request->routeIs('subscriptions.*')) {
+            return $next($request);
+        }
+
         // Only check if user is authenticated
         if ($user && !$user->hasCompletedOnboarding()) {
             // Don't redirect if already on onboarding page

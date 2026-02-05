@@ -939,11 +939,36 @@
                   const token = localStorage.getItem('auth_token');
                   const headers = {
                      'Accept': 'application/json',
+                     'Content-Type': 'application/json',
                      'X-Requested-With': 'XMLHttpRequest',
                   };
 
                   if (token) {
                      headers['Authorization'] = 'Bearer ' + token;
+                  }
+
+                  // Check with record-play API first – only play if allowed (subscription limit, access, etc.)
+                  const recordPlayRes = await fetch(`/api/songs/${songId}/record-play`, {
+                     method: 'POST',
+                     credentials: 'same-origin',
+                     headers: headers,
+                  });
+
+                  const recordPlayData = await recordPlayRes.json().catch(() => ({}));
+
+                  if (!recordPlayRes.ok || !recordPlayData.success) {
+                     const msg = recordPlayData.message || (recordPlayRes.status === 401 ? 'Please log in to play.' : 'You cannot play this song.');
+                     if (typeof showToast === 'function') {
+                        showToast(msg, 'error');
+                     } else {
+                        console.warn('Record play denied:', msg);
+                     }
+                     updatePlayPauseIcon();
+                     playPauseBtn.disabled = false;
+                     if (loadingSpan) loadingSpan.style.display = 'none';
+                     if (playIcon) { playIcon.style.display = ''; playIcon.style.opacity = '1'; }
+                     if (pauseIcon) { pauseIcon.style.display = 'none'; pauseIcon.style.opacity = '0'; }
+                     return;
                   }
 
                   // Fetch song details to get file_path

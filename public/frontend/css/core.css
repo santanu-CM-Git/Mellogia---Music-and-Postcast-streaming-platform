@@ -3,7 +3,7 @@
 .f__h2{font-size:var(--xl-heading-font-size); font-weight:var(--font-weight-bold);}
 .f__h3{font-size:var(--lg-heading-font-size); font-weight:var(--font-weight-bold);}
 .f__h3__medium{font-size:clamp(var(--md-heading-font-size), 1.1vw, var(--lgmd-heading-font-size)); font-weight:var(--font-weight-bold);}
-.f__sml{font-size:var(--s-heading-font-size);}
+.f__sml{font-size:var(--body-copy-sm);}
 .f__sm{font-size:var(--sx-heading-font-size);}
 
 .lg__body__text{font-size:var(--body-copy-lg); line-height:145%;}
@@ -33,7 +33,10 @@
 .mr__top__20{margin-top:var(--spacing-20);}
 .mr__top__24{margin-top:var(--spacing-24);}
 .mr__top__30{margin-top:var(--spacing-30);}
+.mr__top__34{margin-top:var(--spacing-34);}
+.mr__top__36{margin-top:var(--spacing-36);}
 .mr__top__48{margin-top:var(--spacing-48);}
+.mr__top__40{margin-top:var(--spacing-40);}
 .mr__top__56{margin-top:var(--spacing-56);}
 
 /* --spacing-10: 10rem;

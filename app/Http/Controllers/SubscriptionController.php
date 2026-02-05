@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -11,22 +12,39 @@ class SubscriptionController extends Controller
 {
     public function index()
     {
-        $subscriptions = Subscription::where('is_active', true)->get();
         $user = Auth::user();
-        
-        return view('subscriptions.index', compact('subscriptions', 'user'));
+        $subscriptions = Subscription::where('is_active', true)->orderBy('price')->get();
+        $currentPlan = $user->subscription;
+        $currentUserSub = $user->userSubscriptions()->active()->first();
+        $listenedCount = $currentUserSub ? (int) ($currentUserSub->listened_count ?? 0) : 0;
+        $songsLimit = $currentPlan !== null
+            ? (int) ($currentPlan->songs_limit ?? 0)
+            : 5;
+        if ($songsLimit <= 0) {
+            $songsLimit = 5;
+        }
+        $payments = Payment::where('user_id', $user->id)
+            ->whereNotNull('subscription_id')
+            ->with('subscription')
+            ->orderByDesc('paid_at')
+            ->get();
+
+        return view('frontend.subscriptions.index', compact(
+            'subscriptions', 'user', 'currentPlan', 'currentUserSub',
+            'listenedCount', 'songsLimit', 'payments'
+        ));
     }
 
     public function subscribe(Request $request, Subscription $subscription)
     {
         $user = Auth::user();
-        
+
         // If payment method is provided, use Stripe
         if ($request->has('payment_method_id') || $request->has('payment_intent_id')) {
             // Redirect to Stripe payment flow
             return redirect()->route('stripe.create-payment-intent', $subscription);
         }
-        
+
         // Calculate expiration date based on duration (dynamic parsing)
         $expiresAt = self::calculateExpirationDate($subscription->duration);
 
