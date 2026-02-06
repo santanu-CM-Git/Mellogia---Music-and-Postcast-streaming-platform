@@ -153,18 +153,24 @@ class PodcastController extends Controller
     public function show(Request $request, Podcast $podcast)
     {
         try {
-            // Check if podcast is public
-            if (!$podcast->is_public) {
+            $user = $request->user();
+
+            // Load relationships
+            $podcast->load(['artist', 'category']);
+
+            // Check if user is the owner of this podcast
+            $isOwner = false;
+            if ($user && $user->artistProfile) {
+                $isOwner = $podcast->artist_id === $user->artistProfile->id;
+            }
+
+            // Check if podcast is public OR user is the owner
+            if (!$podcast->is_public && !$isOwner) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Podcast not found',
                 ], 404);
             }
-
-            $user = $request->user();
-
-            // Load relationships
-            $podcast->load(['artist', 'category']);
 
             // Get likes count
             $likesCount = $podcast->likesCount();
@@ -175,9 +181,11 @@ class PodcastController extends Controller
                 $isLiked = $user->isLikingPodcast($podcast);
             }
 
-            // Check purchase status
+            // Check purchase status - owners always have access
             $isPurchased = false;
-            if ($podcast->price > 0) {
+            if ($isOwner) {
+                $isPurchased = true; // Owners always have access to their own podcasts
+            } elseif ($podcast->price > 0) {
                 if ($user) {
                     $isPurchased = $podcast->isPurchasedBy($user);
                 }
@@ -192,7 +200,8 @@ class PodcastController extends Controller
                     'is_liked' => $isLiked,
                     'likes_count' => $likesCount,
                     'is_purchased' => $isPurchased,
-                    'purchase_status' => $podcast->price > 0 ? ($isPurchased ? 'purchased' : 'not_purchased') : 'free',
+                    'is_owner' => $isOwner,
+                    'purchase_status' => $isOwner ? 'owner' : ($podcast->price > 0 ? ($isPurchased ? 'purchased' : 'not_purchased') : 'free'),
                 ],
             ]);
         } catch (\Exception $e) {
@@ -235,7 +244,7 @@ class PodcastController extends Controller
             $validated = $request->validate([
                 'title' => 'required|string|max:255',
                 'artist_id' => 'nullable|exists:artist_profiles,id',
-                'video_file' => 'nullable|file|mimes:mp4,avi,mov,wmv,flv,webm', // 100MB max
+                'video_file' => 'nullable|file|mimes:mp4,avi,mov,wmv,flv,webm,mp3,wav,m4a,flac,ogg', // Audio and video formats
                 'description' => 'nullable|string',
                 'category_id' => 'required|exists:categories,id',
                 'price' => 'nullable|numeric|min:0',
@@ -243,7 +252,7 @@ class PodcastController extends Controller
                 'is_public' => 'nullable|boolean',
                 'label' => 'nullable|string|max:255',
                 'release_date' => 'nullable|date',
-                'release_time' => 'nullable|date_format:H:i:s',
+                'release_time' => 'nullable',
             ]);
 
             // Validate category is active
@@ -382,7 +391,7 @@ class PodcastController extends Controller
                 $rules['release_date'] = 'nullable|date';
             }
             if (isset($input['release_time'])) {
-                $rules['release_time'] = 'nullable|date_format:H:i:s';
+                $rules['release_time'] = 'nullable';
             }
 
             // Convert boolean strings

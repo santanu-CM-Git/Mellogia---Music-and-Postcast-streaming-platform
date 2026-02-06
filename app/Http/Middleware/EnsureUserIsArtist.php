@@ -28,7 +28,7 @@ class EnsureUserIsArtist
         }
 
         $user = Auth::user();
-        
+
         // Load relationships to ensure they're available
         $user->loadMissing(['artistProfile']);
 
@@ -48,10 +48,23 @@ class EnsureUserIsArtist
         }
 
         // Check if artist profile is approved
-        if ($user->artistProfile->status !== 'approved') {
-            $status = $user->artistProfile->status;
+        $status = $user->artistProfile->status;
+
+        if ($status !== 'approved') {
+            // For pending status, redirect to pending status page
+            if ($status === 'pending') {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Your artist profile is pending approval.',
+                        'data' => ['status' => 'pending'],
+                    ], 403);
+                }
+                return redirect()->route('artist.pending-status');
+            }
+
+            // For rejected or other statuses
             $message = match($status) {
-                'pending' => 'Your artist profile is pending approval. Please wait for admin approval to access the artist dashboard.',
                 'rejected' => 'Your artist profile has been rejected. Please contact admin for more information.',
                 default => 'Your artist profile is not approved. Please contact admin for more information.',
             };
@@ -67,7 +80,6 @@ class EnsureUserIsArtist
                 ], 403);
             }
 
-            // For web requests, redirect with error
             return redirect()->route('artist-profile.show')
                 ->with('error', $message);
         }

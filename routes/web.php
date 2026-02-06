@@ -11,14 +11,13 @@ use App\Http\Controllers\Frontend\PlaylistController as FrontendPlaylistControll
 use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\PodcastController;
 use App\Http\Controllers\SongController;
+use App\Http\Controllers\SongUploadController;
+use App\Http\Controllers\AlbumUploadController;
+use App\Http\Controllers\PodcastUploadController;
 use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
-// Public routes
-Route::prefix('artist')->name('artist.')->group(function () {
-    Route::get('/account-application', [ArtistProfileController::class, 'showApplication'])->name('account-application');
-    Route::get('/pending-status', [ArtistProfileController::class, 'showPendingStatus'])->name('pending-status');
-});
+
 Route::get('/search', [\App\Http\Controllers\SearchController::class, 'search'])->name('search');
 Route::get('/artists', [ArtistController::class, 'index'])->name('artists.index');
 // Artist details route (slug-based, supports both frontend and backend)
@@ -123,6 +122,11 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/songs/{song}/share', [FrontendPlaylistController::class, 'shareSong'])->name('songs.share');
 });
 
+// Public routes
+Route::prefix('artist')->name('artist.')->group(function () {
+    Route::get('/account-application', [ArtistProfileController::class, 'showApplication'])->name('account-application');
+    Route::get('/pending-status', [ArtistProfileController::class, 'showPendingStatus'])->name('pending-status');
+});
 
 // Artist Dashboard routes (separate from onboarding requirement)
 Route::middleware(['auth', 'artist'])->group(function () {
@@ -146,6 +150,43 @@ Route::middleware(['auth', 'artist'])->group(function () {
         Route::put('/albums/{album}', [ArtistDashboardController::class, 'updateAlbum'])->name('albums.update');
         Route::post('/albums/{album}/toggle-public', [ArtistDashboardController::class, 'toggleAlbumPublic'])->name('albums.toggle-public');
         Route::delete('/albums/{album}', [ArtistDashboardController::class, 'destroyAlbum'])->name('albums.destroy');
+
+        // Multi-step Song Upload routes
+        Route::get('/upload-song', [SongUploadController::class, 'step1'])->name('upload-song.step1');
+        Route::post('/upload-song/step1', [SongUploadController::class, 'storeStep1'])->name('upload-song.store-step1');
+        Route::get('/upload-song/step2', [SongUploadController::class, 'step2'])->name('upload-song.step2');
+        Route::post('/upload-song/step2', [SongUploadController::class, 'storeStep2'])->name('upload-song.store-step2');
+        Route::get('/upload-song/step3', [SongUploadController::class, 'step3'])->name('upload-song.step3');
+        Route::post('/upload-song/submit', [SongUploadController::class, 'submitSong'])->name('upload-song.submit');
+        Route::get('/upload-song/step4/{song}', [SongUploadController::class, 'step4'])->name('upload-song.step4');
+        Route::get('/upload-song/cancel', [SongUploadController::class, 'cancelUpload'])->name('upload-song.cancel');
+
+        // Multi-step Album Upload routes
+        Route::get('/upload-album', [AlbumUploadController::class, 'step1'])->name('upload-album.step1');
+        Route::post('/upload-album/step1', [AlbumUploadController::class, 'storeStep1'])->name('upload-album.store-step1');
+        Route::get('/upload-album/step2', [AlbumUploadController::class, 'step2'])->name('upload-album.step2');
+        Route::post('/upload-album/step2', [AlbumUploadController::class, 'storeStep2'])->name('upload-album.store-step2');
+        Route::get('/upload-album/step3', [AlbumUploadController::class, 'step3'])->name('upload-album.step3');
+        Route::post('/upload-album/step3', [AlbumUploadController::class, 'storeStep3'])->name('upload-album.store-step3');
+        Route::get('/upload-album/step4', [AlbumUploadController::class, 'step4'])->name('upload-album.step4');
+        Route::post('/upload-album/submit', [AlbumUploadController::class, 'submitAlbum'])->name('upload-album.submit');
+        Route::get('/upload-album/step5/{album}', [AlbumUploadController::class, 'step5'])->name('upload-album.step5');
+        Route::get('/upload-album/cancel', [AlbumUploadController::class, 'cancelUpload'])->name('upload-album.cancel');
+
+        // Multi-step Podcast Upload routes
+        Route::get('/upload-podcast', [PodcastUploadController::class, 'step1'])->name('upload-podcast.step1');
+        Route::post('/upload-podcast/step1', [PodcastUploadController::class, 'storeStep1'])->name('upload-podcast.store-step1');
+        Route::get('/upload-podcast/step2', [PodcastUploadController::class, 'step2'])->name('upload-podcast.step2');
+        Route::post('/upload-podcast/step2', [PodcastUploadController::class, 'storeStep2'])->name('upload-podcast.store-step2');
+        Route::get('/upload-podcast/step3', [PodcastUploadController::class, 'step3'])->name('upload-podcast.step3');
+        Route::post('/upload-podcast/step3', [PodcastUploadController::class, 'storeStep3'])->name('upload-podcast.store-step3');
+        Route::get('/upload-podcast/step4', [PodcastUploadController::class, 'step4'])->name('upload-podcast.step4');
+        Route::post('/upload-podcast/submit', [PodcastUploadController::class, 'submitPodcast'])->name('upload-podcast.submit');
+        Route::get('/upload-podcast/step5/{podcast}', [PodcastUploadController::class, 'step5'])->name('upload-podcast.step5');
+        Route::get('/upload-podcast/cancel', [PodcastUploadController::class, 'cancelUpload'])->name('upload-podcast.cancel');
+
+        // Podcasts list route
+        Route::get('/podcasts', [ArtistDashboardController::class, 'podcasts'])->name('podcasts');
     });
 });
 

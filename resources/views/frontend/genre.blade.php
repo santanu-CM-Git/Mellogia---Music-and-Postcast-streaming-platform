@@ -19,12 +19,11 @@
         <div class="container-fluid container__fluid">
             <div class="multisteps-form">
                 <div class="step__wraper">
-                    <div class="multisteps-form__progress multisteps__progress">
+                    {{-- <div class="multisteps-form__progress multisteps__progress">
                         <div class="navbar__brand">
                             <img src="{{ asset('frontend/assets/images/logo.png') }}" alt="">
                         </div>
-                        {{-- <button class="multisteps-form__progress-btn multisteps__progress__btn js-active" type="button" title="User Info">Your Favorite Genre</button> --}}
-                    </div>
+                    </div> --}}
                     <form class="multisteps-form__form multisteps__form" id="genreForm">
                         @csrf
                         <div class="multisteps-form__panel multisteps__form__panel js-active" data-animation="fade">

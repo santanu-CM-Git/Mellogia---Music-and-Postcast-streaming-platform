@@ -16,29 +16,41 @@
                </li>
                <div class="sidenav__menu__heading mr__top__08">MY SONG</div>
                <li>
-                  <a class="nav-link nav__link" href="{{ route('artist-dashboard.songs.create') }}">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.upload-song.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.upload-song.step1') }}">
                      <i class="nav__link__icon">
                         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                           <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="white" fill-opacity="0.55"/>
+                           <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169C18.3336 17.9231 17.9232 18.3336 17.417 18.3336H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="white" fill-opacity="0.55"/>
                         </svg>
                      </i>
                      Upload Song
                   </a>
                </li>
                <li>
-                  <a class="nav-link nav__link" href="{{ route('artist-dashboard.songs') }}">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.songs') || request()->routeIs('artist-dashboard.songs.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.songs') }}">
                      <i class="nav__link__icon">
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                            <circle cx="5.41667" cy="15.4167" r="2.91667" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
                            <circle cx="15" cy="13.333" r="2.5" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
-                           <path d="M8.33301 15.4165L8.33301 6.1665V13.3332" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path d="M8.33301 15.4165L8.33301 6.1665C8.33301 5.24771 8.33301 4.78831 8.59058 4.50287C8.84816 4.21742 9.34234 4.16655 10.3307 4.06482C13.412 3.74766 15.6549 2.75689 16.851 2.07258C17.1506 1.90119 17.3004 1.81549 17.4 1.87329C17.4997 1.93109 17.4997 2.09818 17.4997 2.43237V13.3332" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                           <path opacity="0.4" d="M8.33301 8.33301C13.2219 8.33301 16.4812 6.38856 17.4997 5.83301" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                      </i>
                      My Songs
                   </a>
                </li>
+               <div class="sidenav__menu__heading mr__top__08">MY ALBUM</div>
                <li>
-                  <a class="nav-link nav__link" href="{{ route('artist-dashboard.albums') }}">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.upload-album.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.upload-album.step1') }}">
+                     <i class="nav__link__icon">
+                        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169C18.3336 17.9231 17.9232 18.3336 17.417 18.3336H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="white" fill-opacity="0.55"/>
+                        </svg>
+                     </i>
+                     Upload Album
+                  </a>
+               </li>
+               <li>
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.albums') || request()->routeIs('artist-dashboard.albums.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.albums') }}">
                      <i class="nav__link__icon">
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
                            <g clip-path="url(#clip0_780_2469)">
@@ -49,29 +61,29 @@
                            <defs><clipPath id="clip0_780_2469"><rect width="18" height="18" fill="white"/></clipPath></defs>
                         </svg>
                      </i>
-                     Albums
+                     My Albums
                   </a>
                </li>
                <div class="sidenav__menu__heading mr__top__08">PODCASTS</div>
                <li>
-                  <a class="nav-link nav__link" href="#">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.upload-podcast.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.upload-podcast.step1') }}">
                      <i class="nav__link__icon">
                         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                           <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116L10.3522 4.39383L6.22721 8.51883L7.52344 9.81508L10.0837 7.25483V14.6669H11.917L11.917 7.25483L14.4772 9.81508L15.7734 8.51883L11.6484 4.39383L10.422 4.33116Z" fill="white" fill-opacity="0.55"/>
+                           <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169C18.3336 17.9231 17.9232 18.3336 17.417 18.3336H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="white" fill-opacity="0.55"/>
                         </svg>
                      </i>
                      Upload Podcast
                   </a>
                </li>
                <li>
-                  <a class="nav-link nav__link" href="{{ route('podcasts.index') }}">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.podcasts') || request()->routeIs('artist-dashboard.podcasts.*') ? 'active' : '' }}" href="{{ route('artist-dashboard.podcasts') }}">
                      <i class="nav__link__icon">
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
                            <path d="M4.5 6C4.5 3.51472 6.51472 1.5 9 1.5C11.4853 1.5 13.5 3.51472 13.5 6V9.75C13.5 12.2353 11.4853 14.25 9 14.25C6.51472 14.25 4.5 12.2353 4.5 9.75V6Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
                            <path d="M15.75 8.25V9.75C15.75 13.478 12.728 16.5 9 16.5C5.27208 16.5 2.25 13.478 2.25 9.75V8.25" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
                         </svg>
                      </i>
-                     Podcasts
+                     My Podcasts
                   </a>
                </li>
                <div class="sidenav__menu__heading mr__top__08">EARNINGS</div>

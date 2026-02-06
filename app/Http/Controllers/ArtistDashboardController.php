@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Album;
 use App\Models\ArtistProfile;
+use App\Models\Podcast;
 use App\Models\Song;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,10 +45,17 @@ class ArtistDashboardController extends Controller
     public function songs()
     {
         $user = Auth::user();
-        $artist = $user->artist;
-        $songs = $artist->songs()->with('album')->latest()->paginate(20);
+        $artist = $user->artistProfile;
 
-        return view('artist-dashboard.songs.index', compact('songs', 'artist'));
+        if (!$artist) {
+            return redirect()->route('artist.account-application')
+                ->with('error', 'You need to create an artist profile first.');
+        }
+
+        $songs = $artist->songs()->with(['album', 'language', 'genre'])->latest()->paginate(20);
+        $stats = $this->getArtistStats($artist);
+
+        return view('frontend.artist.my-songs', compact('songs', 'artist', 'stats'));
     }
 
     public function createSong()
@@ -440,10 +448,17 @@ class ArtistDashboardController extends Controller
     public function albums()
     {
         $user = Auth::user();
-        $artist = $user->artist;
-        $albums = $artist->albums()->withCount('songs')->latest()->paginate(20);
+        $artist = $user->artistProfile;
 
-        return view('artist-dashboard.albums.index', compact('albums', 'artist'));
+        if (!$artist) {
+            return redirect()->route('artist.account-application')
+                ->with('error', 'You need to create an artist profile first.');
+        }
+
+        $albums = $artist->albums()->withCount('songs')->with('songs')->latest()->paginate(20);
+        $stats = $this->getArtistStats($artist);
+
+        return view('frontend.artist.my-albums', compact('albums', 'artist', 'stats'));
     }
 
     public function showAlbum(Album $album)
@@ -519,9 +534,27 @@ class ArtistDashboardController extends Controller
             abort(403, 'You can only edit your own albums.');
         }
 
-        $artist = $user->artist;
+        $artist = $user->artistProfile;
 
-        return view('artist-dashboard.albums.edit', compact('album', 'artist'));
+        if (!$artist) {
+            return redirect()->route('artist.account-application')
+                ->with('error', 'You need to create an artist profile first.');
+        }
+
+        // Load album with songs
+        $album->load('songs');
+
+        // Get songs that can be added to this album (artist's songs not in any album, or in this album)
+        $availableSongs = $artist->songs()
+            ->where(function($query) use ($album) {
+                $query->whereNull('album_id')
+                      ->orWhere('album_id', $album->id);
+            })
+            ->with(['language', 'genre'])
+            ->latest()
+            ->get();
+
+        return view('frontend.artist.edit-album', compact('album', 'artist', 'availableSongs'));
     }
 
     public function updateAlbum(Request $request, Album $album)
@@ -595,7 +628,7 @@ class ArtistDashboardController extends Controller
             ? 'Album updated and approved successfully!'
             : 'Album updated successfully!';
 
-        return redirect()->route('artist-dashboard.albums')->with('success', $message);
+        return redirect()->route('artist-dashboard.albums.edit', $album)->with('success', $message);
     }
 
     public function destroyAlbum(Album $album)
@@ -670,6 +703,23 @@ class ArtistDashboardController extends Controller
                 ? ($user->isPrimeArtist() ? 'Album is now public and approved!' : 'Album is now public, pending admin approval.')
                 : 'Album is now private.'
         ]);
+    }
+
+    // Podcasts Management
+    public function podcasts()
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        if (!$artist) {
+            return redirect()->route('artist.account-application')
+                ->with('error', 'You need to create an artist profile first.');
+        }
+
+        $podcasts = $artist->podcasts()->with('category')->latest()->paginate(20);
+        $stats = $this->getArtistStats($artist);
+
+        return view('frontend.artist.my-podcasts', compact('podcasts', 'artist', 'stats'));
     }
 
     /**

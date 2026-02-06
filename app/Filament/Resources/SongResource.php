@@ -120,7 +120,7 @@ class SongResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('duration')
                     ->label('Duration')
-                    ->formatStateUsing(fn ($state) => gmdate('i:s', $state))
+                    ->formatStateUsing(fn ($state) => gmdate('i:s', (int) ($state ?? 0)))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('languages.name')
                     ->label('Languages')
