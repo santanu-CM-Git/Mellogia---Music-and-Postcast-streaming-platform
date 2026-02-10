@@ -12,13 +12,13 @@
             <div class="form__section form__section__wo__bg mr__top__24">
 
                 @if(session('error'))
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     {{ session('error') }}
                 </div>
                 @endif
 
                 @if ($errors->any())
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     <ul style="margin: 0; padding-left: 20px;">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -85,44 +85,41 @@
 
                     <div class="form-group form__group">
                         <label>Visibility</label>
-                        <div class="checkbox__grp">
-                            <label class="checkbox__item">
-                                <input type="checkbox"
-                                       name="is_public"
-                                       value="1"
-                                       {{ old('is_public', $podcastData['is_public'] ?? true) ? 'checked' : '' }}>
-                                <span class="checkbox__custom"></span>
-                                Make this podcast public
-                            </label>
+                        <div class="mr__top__16" style="display:flex; align-items:center;">
+                            <input type="checkbox"
+                                   class="checkbox__unique"
+                                   name="is_public"
+                                   id="is_public"
+                                   value="1"
+                                   {{ old('is_public', $podcastData['is_public'] ?? true) ? 'checked' : '' }}>
+                            <label for="is_public" class="checkbox__label">Make this podcast public</label>
                         </div>
                     </div>
 
                     <div class="form-group form__group">
                         <label>Copyright Confirmation *</label>
-                        <div class="checkbox__grp">
-                            <label class="checkbox__item">
-                                <input type="checkbox"
-                                       name="copyright_confirmation"
-                                       value="1"
-                                       {{ old('copyright_confirmation', $podcastData['copyright_confirmation'] ?? false) ? 'checked' : '' }}
-                                       required>
-                                <span class="checkbox__custom"></span>
-                                I confirm that I own or have the rights to distribute this podcast content.
-                            </label>
+                        <div class="mr__top__16" style="display:flex; align-items:center;">
+                            <input type="checkbox"
+                                   class="checkbox__unique"
+                                   name="copyright_confirmation"
+                                   id="copyright_confirmation"
+                                   value="1"
+                                   {{ old('copyright_confirmation', $podcastData['copyright_confirmation'] ?? false) ? 'checked' : '' }}
+                                   required>
+                            <label for="copyright_confirmation" class="checkbox__label">I confirm that I own or have the rights to distribute this podcast content.</label>
                         </div>
                     </div>
 
                     <div class="form-group form__group">
-                        <div class="checkbox__grp">
-                            <label class="checkbox__item">
-                                <input type="checkbox"
-                                       name="terms_agreement"
-                                       value="1"
-                                       {{ old('terms_agreement', $podcastData['terms_agreement'] ?? false) ? 'checked' : '' }}
-                                       required>
-                                <span class="checkbox__custom"></span>
-                                I agree to the <a href="#" class="text-primary">Terms of Service</a> and <a href="#" class="text-primary">Content Policy</a>.
-                            </label>
+                        <div class="mr__top__16" style="display:flex; align-items:center;">
+                            <input type="checkbox"
+                                   class="checkbox__unique"
+                                   name="terms_agreement"
+                                   id="terms_agreement"
+                                   value="1"
+                                   {{ old('terms_agreement', $podcastData['terms_agreement'] ?? false) ? 'checked' : '' }}
+                                   required>
+                            <label for="terms_agreement" class="checkbox__label">I agree to the <a href="#" style="color:#AD59E9;">Terms of Service</a> and <a href="#" style="color:#AD59E9;">Content Policy</a>.</label>
                         </div>
                     </div>
 

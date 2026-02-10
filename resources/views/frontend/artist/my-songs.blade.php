@@ -142,35 +142,35 @@
                                 </div>
                                 {{ $song->title }}
                             </td>
-                            <td>
+                            <td id="status-{{ $song->id }}">
                                 @if($song->approval_status === 'approved' && $song->is_public)
-                                    <span>
+                                    <span class="status__dot">
                                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <circle cx="5" cy="5" r="5" fill="#0FD551"/>
                                         </svg>
                                     </span>
-                                    Public
+                                    <span class="status__text">Public</span>
                                 @elseif($song->approval_status === 'pending')
-                                    <span>
+                                    <span class="status__dot">
                                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <circle cx="5" cy="5" r="5" fill="#FFA500"/>
                                         </svg>
                                     </span>
-                                    Pending
+                                    <span class="status__text">Pending</span>
                                 @elseif($song->approval_status === 'rejected')
-                                    <span>
+                                    <span class="status__dot">
                                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <circle cx="5" cy="5" r="5" fill="#D50F0F"/>
                                         </svg>
                                     </span>
-                                    Rejected
+                                    <span class="status__text">Rejected</span>
                                 @else
-                                    <span>
+                                    <span class="status__dot">
                                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <circle cx="5" cy="5" r="5" fill="#D50F0F"/>
                                         </svg>
                                     </span>
-                                    Private
+                                    <span class="status__text">Private</span>
                                 @endif
                             </td>
                             <td>{{ $song->likesCount() ?? 0 }}</td>
@@ -188,18 +188,9 @@
                                         </li>
                                         <li>
                                             <a class="dropdown-item dropdown__item toggle-public-btn" href="#" data-song-id="{{ $song->id }}" data-is-public="{{ $song->is_public ? '1' : '0' }}">
-                                                <i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i>
-                                                {{ $song->is_public ? 'Make Private' : 'Make Public' }}
+                                                <i class="icon__box"><img src="{{ asset('frontend/assets/images/Lock--Streamline-Outlined-Material.svg') }}" alt=""></i>
+                                                <span class="toggle__label">{{ $song->is_public ? 'Make Private' : 'Make Public' }}</span>
                                             </a>
-                                        </li>
-                                        <li>
-                                            <form action="{{ route('artist-dashboard.songs.destroy', $song) }}" method="POST" class="delete-form" onsubmit="return confirm('Are you sure you want to delete this song?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="dropdown-item dropdown__item text-danger">
-                                                    <i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i> Delete Song
-                                                </button>
-                                            </form>
                                         </li>
                                     </ul>
                                 </div>
@@ -223,12 +214,13 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Handle toggle public/private
+    // Handle toggle public/private — update inline without page reload
     document.querySelectorAll('.toggle-public-btn').forEach(function(btn) {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
             const songId = this.dataset.songId;
             const isPublic = this.dataset.isPublic === '1';
+            const toggleBtn = this;
 
             fetch(`/artist-dashboard/songs/${songId}/toggle-public`, {
                 method: 'POST',
@@ -241,8 +233,28 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Reload the page to reflect changes
-                    window.location.reload();
+                    const nowPublic = !isPublic;
+                    const statusCell = document.getElementById('status-' + songId);
+
+                    // Update status dot color and text
+                    if (statusCell) {
+                        const dot = statusCell.querySelector('.status__dot svg circle');
+                        const text = statusCell.querySelector('.status__text');
+                        if (nowPublic) {
+                            dot.setAttribute('fill', '#0FD551');
+                            text.textContent = 'Public';
+                        } else {
+                            dot.setAttribute('fill', '#D50F0F');
+                            text.textContent = 'Private';
+                        }
+                    }
+
+                    // Update dropdown button text and data attribute
+                    toggleBtn.dataset.isPublic = nowPublic ? '1' : '0';
+                    const label = toggleBtn.querySelector('.toggle__label');
+                    if (label) {
+                        label.textContent = nowPublic ? 'Make Private' : 'Make Public';
+                    }
                 } else {
                     alert(data.message || 'Failed to update song status.');
                 }

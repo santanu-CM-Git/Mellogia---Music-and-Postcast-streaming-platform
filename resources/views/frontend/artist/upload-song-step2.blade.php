@@ -15,7 +15,7 @@
                     @csrf
 
                     @if ($errors->any())
-                        <div class="alert alert-danger mr__btm__20">
+                        <div>
                             <ul style="margin: 0; padding-left: 20px;">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
@@ -50,40 +50,39 @@
                         <p>We're processing your song and uploading it to streaming platforms</p>
                     </div>
 
-                    <div class="form-group form__group">
-                        <label for="release_date">Release Date *</label>
-                        <div class="input-group input__group">
-                            <input class="form-control form__control @error('release_date') is-invalid @enderror"
-                                   type="date"
-                                   name="release_date"
-                                   id="release_date"
-                                   value="{{ old('release_date', $songData['release_date'] ?? '') }}"
-                                   min="{{ date('Y-m-d') }}"
-                                   required>
+                    <div class="two__col__wrap">
+                        <div class="form-group form__group">
+                            <label for="release_date">Release Date *</label>
+                            <div class="input-group input__group date__time__input__group">
+                                <i class="dt__icon">
+                                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M6 1.5V3.75M12 1.5V3.75M2.25 7.5H15.75M3.75 3H14.25C15.0784 3 15.75 3.67157 15.75 4.5V15C15.75 15.8284 15.0784 16.5 14.25 16.5H3.75C2.92157 16.5 2.25 15.8284 2.25 15V4.5C2.25 3.67157 2.92157 3 3.75 3Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </i>
+                                <input class="form-control form__control @error('release_date') is-invalid @enderror"
+                                       type="date"
+                                       name="release_date"
+                                       id="release_date"
+                                       value="{{ old('release_date', $songData['release_date'] ?? '') }}"
+                                       min="{{ date('Y-m-d') }}"
+                                       required>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="form-group form__group">
-                        <label for="release_time">Release Time</label>
-                        <div class="input-group input__group">
-                            <input class="form-control form__control"
-                                   type="time"
-                                   name="release_time"
-                                   id="release_time"
-                                   value="{{ old('release_time', $songData['release_time'] ?? '') }}"
-                                   placeholder="11:45 AM">
-                            <i class="icon__box">
-                                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <g clip-path="url(#clip0_394_7879)">
-                                        <path d="M9 4.5V9L12 10.5M16.5 9C16.5 13.1421 13.1421 16.5 9 16.5C4.85786 16.5 1.5 13.1421 1.5 9C1.5 4.85786 4.85786 1.5 9 1.5C13.1421 1.5 16.5 4.85786 16.5 9Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </g>
-                                    <defs>
-                                        <clipPath id="clip0_394_7879">
-                                            <rect width="18" height="18" fill="white"/>
-                                        </clipPath>
-                                    </defs>
-                                </svg>
-                            </i>
+                        <div class="form-group form__group">
+                            <label for="release_time">Release Time</label>
+                            <div class="input-group input__group date__time__input__group">
+                                <i class="dt__icon">
+                                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M9 4.5V9L12 10.5M16.5 9C16.5 13.1421 13.1421 16.5 9 16.5C4.85786 16.5 1.5 13.1421 1.5 9C1.5 4.85786 4.85786 1.5 9 1.5C13.1421 1.5 16.5 4.85786 16.5 9Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </i>
+                                <input class="form-control form__control"
+                                       type="time"
+                                       name="release_time"
+                                       id="release_time"
+                                       value="{{ old('release_time', $songData['release_time'] ?? '') }}">
+                            </div>
                         </div>
                     </div>
 

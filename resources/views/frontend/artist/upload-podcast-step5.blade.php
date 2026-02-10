@@ -5,185 +5,114 @@
 @section('content')
 <div class="body__content">
     <div class="content__six mr__top__30">
-        <div class="heading__wrap text-center">
-            <div class="success__icon mb-4">
-                <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="40" cy="40" r="38" stroke="#4CAF50" stroke-width="4"/>
-                    <path d="M25 40L35 50L55 30" stroke="#4CAF50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <h2 class="f__h2__large">Podcast Uploaded Successfully!</h2>
-            <p class="text-muted mt-2">Your podcast episode is now live and ready for listeners.</p>
+        <div class="heading__wrap">
+            <h2 class="f__h2__large">Upload New Podcast Episode</h2>
         </div>
-
         <div class="form__wrapper">
+            <div class="review__icon mr__top__40">
+                <i class="icon__box"><img src="{{ asset('frontend/assets/images/thumbs-up.svg') }}" alt=""/></i>
+            </div>
+            <h2 class="mr__top__16">Hooray, your Podcast is on its way!</h2>
+
             <div class="form__section form__section__wo__bg mr__top__24">
-
-                <div class="uploaded__podcast__details">
-                    <div class="row align-items-center">
-                        <div class="col-md-3">
-                            <div class="podcast__cover">
-                                @php
-                                    $coverImage = $podcast->cover_image ?? $podcast->image ?? null;
-                                    $coverUrl = null;
-                                    if ($coverImage) {
-                                        $coverUrl = str_starts_with($coverImage, 'http') ? $coverImage : asset('storage/' . $coverImage);
-                                    }
-                                @endphp
-                                @if($coverUrl)
-                                <img src="{{ $coverUrl }}"
-                                     alt="{{ $podcast->title }}"
-                                     class="img-fluid rounded"
-                                     style="width: 100%; aspect-ratio: 1; object-fit: cover;">
-                                @else
-                                <div class="placeholder__cover" style="width: 100%; aspect-ratio: 1; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M9 18V5L21 3V16" stroke="white" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <circle cx="6" cy="18" r="3" stroke="white" stroke-opacity="0.3" stroke-width="2"/>
-                                        <circle cx="18" cy="16" r="3" stroke="white" stroke-opacity="0.3" stroke-width="2"/>
-                                    </svg>
-                                </div>
-                                @endif
-                            </div>
+                <div class="album__details__section">
+                    <div class="top__detail__wrap">
+                        <div class="image__box">
+                            @php
+                                $coverImage = $podcast->cover_image ?? $podcast->image ?? null;
+                                $coverUrl = null;
+                                if ($coverImage) {
+                                    $coverUrl = str_starts_with($coverImage, 'http') ? $coverImage : asset('storage/' . $coverImage);
+                                }
+                            @endphp
+                            @if($coverUrl)
+                                <img src="{{ $coverUrl }}" alt="{{ $podcast->title }}"/>
+                            @else
+                                <img src="{{ asset('frontend/assets/images/default-song-cover.webp') }}" alt="{{ $podcast->title }}"/>
+                            @endif
                         </div>
-                        <div class="col-md-9">
-                            <div class="podcast__info">
-                                <h3 class="podcast__title">{{ $podcast->title }}</h3>
-                                <p class="podcast__artist text-muted">by {{ $artistProfile->artist_name ?? 'Unknown Artist' }}</p>
-
-                                <div class="podcast__meta mt-3">
-                                    @if($podcast->category)
-                                    <span class="badge bg-secondary me-2">{{ $podcast->category->name }}</span>
-                                    @endif
-                                    <span class="badge {{ ($podcast->is_public ?? true) ? 'bg-success' : 'bg-warning' }}">
-                                        {{ ($podcast->is_public ?? true) ? 'Public' : 'Private' }}
-                                    </span>
-                                    @if(isset($podcast->price) && $podcast->price > 0)
-                                    <span class="badge bg-primary ms-2">${{ number_format($podcast->price, 2) }}</span>
-                                    @else
-                                    <span class="badge bg-info ms-2">Free</span>
-                                    @endif
+                        <div class="profile__detail">
+                            <div class="content__detail">
+                                <h2 class="f__h1">{{ $podcast->title }}</h2>
+                                <div class="img__wrap mr__top__08">
+                                    <div class="thumb__img">
+                                        @if($artistProfile->image)
+                                            <img src="{{ $artistProfile->image }}" alt="{{ $artistProfile->artist_name }}">
+                                        @else
+                                            <img src="{{ asset('frontend/assets/images/default-artist.webp') }}" alt="{{ $artistProfile->artist_name }}">
+                                        @endif
+                                    </div>
+                                    {{ $artistProfile->artist_name ?? 'Unknown Artist' }}
+                                    <svg width="3" height="3" viewBox="0 0 3 3" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <circle cx="1.5" cy="1.5" r="1.5" fill="#D34AB9"/>
+                                    </svg>
+                                    Podcast
                                 </div>
-
-                                @if($podcast->description)
-                                <p class="podcast__description mt-3 text-muted">
-                                    {{ Str::limit($podcast->description, 200) }}
-                                </p>
-                                @endif
+                            </div>
+                            <div class="song__detail__info mr__top__30">
+                                <div class="item__card__wrap">
+                                    <p>Category<span>{{ $podcast->category ? $podcast->category->name : 'Not specified' }}</span></p>
+                                    <p class="mr__top__30">Release Date<span>{{ $podcast->release_date ? \Carbon\Carbon::parse($podcast->release_date)->format('d-m-Y') : 'Today' }}</span></p>
+                                </div>
+                                <div class="item__card__wrap">
+                                    <p>Price<span>{{ isset($podcast->price) && $podcast->price > 0 ? '$' . number_format($podcast->price, 2) : 'Free' }}</span></p>
+                                    <p class="mr__top__30">Visibility<span>{{ ($podcast->is_public ?? true) ? 'Public' : 'Private' }}</span></p>
+                                </div>
+                                <div class="item__card__wrap">
+                                    <p>Label<span>{{ $podcast->label ?: 'Independent' }}</span></p>
+                                    <p class="mr__top__30">Status<span class="status__badge status__{{ $podcast->approval_status ?? 'pending' }}">{{ ucfirst($podcast->approval_status ?? 'Pending') }}</span></p>
+                                </div>
+                            </div>
+                            <div class="two__col__wrap mr__top__30">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <g clip-path="url(#clip0_394_11717)">
+                                        <path d="M8.00013 0.160156C1.9649 0.160156 -1.80712 6.69349 1.2105 11.9202C4.22811 17.1468 11.7722 17.1468 14.7898 11.9202C15.4779 10.7283 15.8401 9.37636 15.8401 8.00016C15.8356 3.67214 12.3282 0.164731 8.00013 0.160156ZM7.6986 3.77862C8.39497 3.77859 8.8302 4.53241 8.48203 5.13551C8.13388 5.7386 7.26341 5.73864 6.9152 5.13558C6.83578 4.99805 6.79398 4.84204 6.79398 4.68323C6.79398 4.18364 7.199 3.77864 7.6986 3.77862ZM8.60321 12.2217C7.93705 12.2217 7.39706 11.6817 7.39706 11.0155V8.00016C6.93281 8.00016 6.64265 7.49759 6.87478 7.09554C6.9825 6.90896 7.18161 6.79401 7.39706 6.794C8.06318 6.79403 8.60321 7.33404 8.60321 8.00016V11.0155C9.06746 11.0155 9.35762 11.5181 9.12549 11.9202C9.01777 12.1067 8.81866 12.2217 8.60321 12.2217Z" fill="#FCA62B"/>
+                                    </g>
+                                    <defs>
+                                        <clipPath id="clip0_394_11717">
+                                            <rect width="16" height="16" fill="white"/>
+                                        </clipPath>
+                                    </defs>
+                                </svg>
+                                <p class="note">We're processing your podcast and uploading it to streaming platforms</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="actions__wrap mt-5">
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <a href="{{ route('podcasts.show', $podcast->id) }}" class="action__card" target="_blank">
-                                <div class="action__icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
-                                        <polygon points="10,8 16,12 10,16" fill="currentColor"/>
-                                    </svg>
-                                </div>
-                                <span>View Podcast</span>
-                            </a>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <a href="{{ route('artist-dashboard.upload-podcast.step1') }}" class="action__card">
-                                <div class="action__icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                    </svg>
-                                </div>
-                                <span>Upload Another</span>
-                            </a>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <a href="{{ route('artist-dashboard.podcasts') }}" class="action__card">
-                                <div class="action__icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                                        <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                                        <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                                        <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                                    </svg>
-                                </div>
-                                <span>My Podcasts</span>
-                            </a>
-                        </div>
-                    </div>
+                <div class="links__wrap justify__content__end mr__top__30">
+                    <a href="{{ route('artist-dashboard.podcasts') }}" class="btn__wrap submit__btn mr__top__48">Done</a>
                 </div>
-
-                <div class="links__wrap justify__content__center mt-4">
-                    <a href="{{ route('artist-dashboard.index') }}" class="btn__wrap trans__bg__btn">
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
-                            <path d="M10 12L6 8L10 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Back to Dashboard
-                    </a>
-                </div>
-
             </div>
         </div>
     </div>
 </div>
-
-<style>
-.success__icon {
-   display: inline-block;
-   animation: successPulse 2s ease-in-out infinite;
-}
-
-@keyframes successPulse {
-   0%, 100% { transform: scale(1); }
-   50% { transform: scale(1.05); }
-}
-
-.uploaded__podcast__details {
-   background: rgba(255,255,255,0.03);
-   border-radius: 12px;
-   padding: 24px;
-}
-
-.podcast__title {
-   font-size: 1.5rem;
-   font-weight: 600;
-   margin-bottom: 4px;
-}
-
-.action__card {
-   display: flex;
-   flex-direction: column;
-   align-items: center;
-   justify-content: center;
-   padding: 24px;
-   background: rgba(255,255,255,0.05);
-   border-radius: 12px;
-   text-decoration: none;
-   color: inherit;
-   transition: all 0.3s ease;
-   height: 100%;
-}
-
-.action__card:hover {
-   background: rgba(255,255,255,0.1);
-   transform: translateY(-2px);
-   color: inherit;
-}
-
-.action__icon {
-   width: 48px;
-   height: 48px;
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   background: rgba(255,255,255,0.1);
-   border-radius: 50%;
-   margin-bottom: 12px;
-}
-
-.justify__content__center {
-   justify-content: center;
-}
-</style>
 @endsection
+
+@push('styles')
+<style>
+    .status__badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .status__pending {
+        background: #FCA62B;
+        color: #000;
+    }
+    .status__approved {
+        background: #22c55e;
+        color: #fff;
+    }
+    .status__rejected {
+        background: #ef4444;
+        color: #fff;
+    }
+    .status__draft {
+        background: #6b7280;
+        color: #fff;
+    }
+</style>
+@endpush

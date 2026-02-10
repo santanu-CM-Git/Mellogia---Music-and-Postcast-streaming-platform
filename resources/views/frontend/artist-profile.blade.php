@@ -150,18 +150,14 @@
                      {{ $song->is_public ? 'Public' : 'Private' }}
                   </td>
                   <td class="flex__data">
-                     @if($song->duration)
-                     {{ floor($song->duration / 60) }}:{{ sprintf('%02d', $song->duration % 60) }}
-                     @else
-                     -
-                     @endif
+                     {{ gmdate('i:s', (int)($song->duration ?? 0)) }}
                      <div class="dropdown">
                         <button class="btn dropdown-toggle" type="button" id="dropdownSong{{ $song->id }}" data-bs-toggle="dropdown" aria-expanded="false">
                            <i class="icon__box"><img src="{{ asset('frontend/assets/images/more-dots.svg') }}" alt=""></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu" aria-labelledby="dropdownSong{{ $song->id }}">
                            <li><a class="dropdown-item dropdown__item" href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i> Edit Song</a></li>
-                           <li><a class="dropdown-item dropdown__item" href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/private-pink.svg') }}" alt=""></i> Make Private</a></li>
+                           <li><a class="dropdown-item dropdown__item" href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/Lock--Streamline-Outlined-Material.svg') }}" alt=""></i> Make Private</a></li>
                         </ul>
                      </div>
                   </td>

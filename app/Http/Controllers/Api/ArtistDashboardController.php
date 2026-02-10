@@ -279,10 +279,10 @@ class ArtistDashboardController extends Controller
                 'musicians' => 'nullable|array',
                 'musicians.*' => 'nullable|string|max:255',
                 'album_id' => 'nullable|exists:albums,id',
-                'song_file' => 'nullable|file|mimes:mp3,wav,ogg,mpeg',
-                'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg', // Backward compatibility
-                'thumbnail' => 'nullable|image', // max:2048 is in kilobytes
-                'cover_image' => 'nullable|image', // Backward compatibility, max:2048 is in kilobytes
+                'song_file' => 'nullable|file', // Removed mimes - will validate by extension
+                'file_path' => 'nullable|file', // Removed mimes - will validate by extension
+                'thumbnail' => 'nullable|file', // Removed image - will validate by extension
+                'cover_image' => 'nullable|file', // Removed image - will validate by extension
                 'duration' => 'nullable',
                 'lyrics' => 'nullable|string',
                 'details' => 'nullable|string',
@@ -298,9 +298,37 @@ class ArtistDashboardController extends Controller
                 'category' => 'nullable|string',
                 'copyright_info' => 'nullable|string',
                 'release_date' => 'nullable|date',
-                'release_time' => 'nullable|date_format:H:i:s',
+                'release_time' => 'nullable', // Removed strict date_format
                 'is_public' => 'nullable|boolean',
             ]);
+            
+            // Validate audio file by extension (more reliable on servers than MIME)
+            $songFile = $request->hasFile('song_file') ? $request->file('song_file') : $request->file('file_path');
+            if ($songFile) {
+                $allowedAudioExt = ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'aac', 'mpeg'];
+                $audioExt = strtolower($songFile->getClientOriginalExtension());
+                if (!in_array($audioExt, $allowedAudioExt)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Validation failed.',
+                        'errors' => ['song_file' => ['Audio file must be: ' . implode(', ', $allowedAudioExt)]],
+                    ], 422);
+                }
+            }
+            
+            // Validate thumbnail by extension
+            $thumbnail = $request->hasFile('thumbnail') ? $request->file('thumbnail') : $request->file('cover_image');
+            if ($thumbnail) {
+                $allowedImageExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+                $imageExt = strtolower($thumbnail->getClientOriginalExtension());
+                if (!in_array($imageExt, $allowedImageExt)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Validation failed.',
+                        'errors' => ['thumbnail' => ['Image must be: ' . implode(', ', $allowedImageExt)]],
+                    ], 422);
+                }
+            }
 
             // Handle genre - convert name to ID if needed
             $genreInput = $validated['genre'] ?? $validated['genre_id'] ?? null;
@@ -362,8 +390,7 @@ class ArtistDashboardController extends Controller
                 }
             }
 
-            // Ensure at least one song file is provided
-            $songFile = $request->hasFile('song_file') ? $request->file('song_file') : $request->file('file_path');
+            // Ensure at least one song file is provided (songFile already set above)
             if (!$songFile) {
                 return response()->json([
                     'success' => false,

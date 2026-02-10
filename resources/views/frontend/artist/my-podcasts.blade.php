@@ -70,141 +70,191 @@
                 </div>
                 <div class="links__wrap">
                     <div class="btn__link__wrap">
-                        <a href="{{ route('artist-dashboard.upload-podcast.step1') }}" class="btn__wrap btn__white">
-                            <i class="icon__box">
-                                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169C18.3336 17.9231 17.9232 18.3336 17.417 18.3336H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="currentColor"/>
-                                </svg>
-                            </i>
-                            Upload Podcast
-                        </a>
+                        <a href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/share-btn.svg') }}"></i>Share</a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="content__one mr__top__56">
-        <div class="heading__wrap justify__content__space">
-            <h2 class="f__h2__large f__capitalize">Podcasts</h2>
+    <div class="content__three mr__top__56">
+        <div class="heading__section justify__content__space">
+            <div class="heading__wrap">
+                <h2>Podcasts</h2>
+            </div>
+            <div class="action__wrap">
+                <a href="{{ route('artist-dashboard.upload-podcast.step1') }}" class="btn__wrap btn__white">
+                    <i class="icon__box">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 1V15M1 8H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </i>
+                    Upload Podcast
+                </a>
+            </div>
         </div>
 
         @if(session('success'))
-            <div class="alert alert-success mr__top__16">{{ session('success') }}</div>
+            <div class="alert alert-success mr__top__16">
+                {{ session('success') }}
+            </div>
         @endif
 
         @if(session('error'))
-            <div class="alert alert-danger mr__top__16">{{ session('error') }}</div>
-        @endif
-
-        @if(session('info'))
-            <div class="alert alert-info mr__top__16">{{ session('info') }}</div>
+            <div class="alert alert-danger mr__top__16">
+                {{ session('error') }}
+            </div>
         @endif
 
         @if($podcasts->isEmpty())
-            <div class="empty__state mr__top__30">
+            <div class="empty__state mr__top__16">
                 <p>You haven't uploaded any podcasts yet.</p>
                 <a href="{{ route('artist-dashboard.upload-podcast.step1') }}" class="btn__wrap btn__white mr__top__16">Upload Your First Podcast</a>
             </div>
         @else
-            <div class="pagination__section pagination__section__wrap mr__top__20">
-                @foreach($podcasts as $podcast)
-                    <div class="item__card">
-                        <div class="image__box">
-                            @php
-                                $coverImage = $podcast->cover_image ?? $podcast->image ?? null;
-                                $coverUrl = null;
-                                if ($coverImage) {
-                                    $coverUrl = Str::startsWith($coverImage, ['http://', 'https://']) ? $coverImage : asset('storage/' . $coverImage);
-                                }
-                            @endphp
-                            @if($coverUrl)
-                                <img src="{{ $coverUrl }}" alt="{{ $podcast->title }}"/>
-                            @else
-                                <img src="{{ asset('frontend/assets/images/image-2.webp') }}" alt="{{ $podcast->title }}"/>
-                            @endif
-                            <a href="{{ route('podcasts.show', $podcast->id) }}" target="_blank">
-                                <i class="icon__box">
-                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M5.5 3.5L10.5 8L5.5 12.5V3.5Z" fill="currentColor"/>
-                                    </svg>
-                                </i>
-                            </a>
-                        </div>
-                        <div class="card__footer">
-                            <h3 class="mr__top__12 f__capitalize">{{ $podcast->title }}</h3>
-                            <p class="mr__top__08 f__capitalize">
-                                @if($podcast->category)
-                                    <span class="badge badge-secondary">{{ $podcast->category->name }}</span>
-                                @endif
-                                <span class="badge {{ $podcast->is_public ? 'badge-success' : 'badge-warning' }}">
-                                    {{ $podcast->is_public ? 'Public' : 'Private' }}
-                                </span>
-                                @if($podcast->price > 0)
-                                    <span class="badge badge-primary">${{ number_format($podcast->price, 2) }}</span>
+            <div class="list__table mr__top__16">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>TITLE</th>
+                            <th>CATEGORY</th>
+                            <th>STATUS</th>
+                            <th>PRICE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($podcasts as $index => $podcast)
+                        <tr>
+                            <td>{{ $podcasts->firstItem() + $index }}</td>
+                            <td class="flex__data">
+                                <div class="thumnail__box">
+                                    @php
+                                        $coverImage = $podcast->cover_image ?? $podcast->image ?? null;
+                                        $coverUrl = null;
+                                        if ($coverImage) {
+                                            $coverUrl = Str::startsWith($coverImage, ['http://', 'https://']) ? $coverImage : asset('storage/' . $coverImage);
+                                        }
+                                    @endphp
+                                    @if($coverUrl)
+                                        <img src="{{ $coverUrl }}" alt="{{ $podcast->title }}">
+                                    @else
+                                        <img src="{{ asset('frontend/assets/images/Rectangle-2.webp') }}" alt="{{ $podcast->title }}">
+                                    @endif
+                                    <a href="{{ route('podcasts.show', $podcast->id) }}" target="_blank">
+                                        <i class="icon__box">
+                                            <img src="{{ asset('frontend/assets/images/play-btn.svg') }}" alt="">
+                                        </i>
+                                    </a>
+                                </div>
+                                {{ $podcast->title }}
+                            </td>
+                            <td>{{ $podcast->category ? $podcast->category->name : '—' }}</td>
+                            <td id="status-{{ $podcast->id }}">
+                                @if($podcast->is_public)
+                                    <span class="status__dot">
+                                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <circle cx="5" cy="5" r="5" fill="#0FD551"/>
+                                        </svg>
+                                    </span>
+                                    <span class="status__text">Public</span>
                                 @else
-                                    <span class="badge badge-info">Free</span>
+                                    <span class="status__dot">
+                                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <circle cx="5" cy="5" r="5" fill="#D50F0F"/>
+                                        </svg>
+                                    </span>
+                                    <span class="status__text">Private</span>
                                 @endif
-                            </p>
-                            @if($podcast->release_date)
-                                <p class="mr__top__04 text-muted small">
-                                    Released: {{ \Carbon\Carbon::parse($podcast->release_date)->format('M d, Y') }}
-                                </p>
-                            @endif
-                        </div>
-                    </div>
-                @endforeach
+                            </td>
+                            <td class="flex__data">
+                                {{ isset($podcast->price) && $podcast->price > 0 ? '$' . number_format($podcast->price, 2) : 'Free' }}
+                                <div class="dropdown">
+                                    <button class="btn dropdown-toggle" type="button" id="dropdownMenuButton{{ $podcast->id }}" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="icon__box"><img src="{{ asset('frontend/assets/images/more-dots.svg') }}" alt=""></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu" aria-labelledby="dropdownMenuButton{{ $podcast->id }}">
+                                        <li>
+                                            <a class="dropdown-item dropdown__item" href="{{ route('podcasts.show', $podcast->id) }}" target="_blank">
+                                                <i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i> View Podcast
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item dropdown__item toggle-public-btn" href="#" data-podcast-id="{{ $podcast->id }}" data-is-public="{{ $podcast->is_public ? '1' : '0' }}">
+                                                <i class="icon__box"><img src="{{ asset('frontend/assets/images/Lock--Streamline-Outlined-Material.svg') }}" alt=""></i>
+                                                <span class="toggle__label">{{ $podcast->is_public ? 'Make Private' : 'Make Public' }}</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
 
             @if($podcasts->hasPages())
-                <div class="pagination__wrap mr__top__30">
+                <div class="pagination__wrap mr__top__16">
                     {{ $podcasts->links() }}
                 </div>
             @endif
         @endif
     </div>
 </div>
-
-<style>
-.badge {
-    display: inline-block;
-    padding: 0.25em 0.5em;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 4px;
-    margin-right: 4px;
-}
-
-.badge-secondary {
-    background-color: rgba(108, 117, 125, 0.8);
-    color: #fff;
-}
-
-.badge-success {
-    background-color: rgba(40, 167, 69, 0.8);
-    color: #fff;
-}
-
-.badge-warning {
-    background-color: rgba(255, 193, 7, 0.8);
-    color: #212529;
-}
-
-.badge-primary {
-    background-color: rgba(0, 123, 255, 0.8);
-    color: #fff;
-}
-
-.badge-info {
-    background-color: rgba(23, 162, 184, 0.8);
-    color: #fff;
-}
-
-.empty__state {
-    text-align: center;
-    padding: 40px 20px;
-    background: rgba(255,255,255,0.03);
-    border-radius: 12px;
-}
-</style>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.toggle-public-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const podcastId = this.dataset.podcastId;
+            const isPublic = this.dataset.isPublic === '1';
+            const toggleBtn = this;
+
+            fetch(`/artist-dashboard/podcasts/${podcastId}/toggle-public`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const nowPublic = !isPublic;
+                    const statusCell = document.getElementById('status-' + podcastId);
+
+                    if (statusCell) {
+                        const dot = statusCell.querySelector('.status__dot svg circle');
+                        const text = statusCell.querySelector('.status__text');
+                        if (nowPublic) {
+                            dot.setAttribute('fill', '#0FD551');
+                            text.textContent = 'Public';
+                        } else {
+                            dot.setAttribute('fill', '#D50F0F');
+                            text.textContent = 'Private';
+                        }
+                    }
+
+                    toggleBtn.dataset.isPublic = nowPublic ? '1' : '0';
+                    const label = toggleBtn.querySelector('.toggle__label');
+                    if (label) {
+                        label.textContent = nowPublic ? 'Make Private' : 'Make Public';
+                    }
+                } else {
+                    alert(data.message || 'Failed to update podcast status.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            });
+        });
+    });
+});
+</script>
+@endpush

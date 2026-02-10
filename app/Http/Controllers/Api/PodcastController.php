@@ -244,7 +244,7 @@ class PodcastController extends Controller
             $validated = $request->validate([
                 'title' => 'required|string|max:255',
                 'artist_id' => 'nullable|exists:artist_profiles,id',
-                'video_file' => 'nullable|file|mimes:mp4,avi,mov,wmv,flv,webm,mp3,wav,m4a,flac,ogg', // Audio and video formats
+                'video_file' => 'nullable|file|max:512000', // 500MB max — video files
                 'description' => 'nullable|string',
                 'category_id' => 'required|exists:categories,id',
                 'price' => 'nullable|numeric|min:0',

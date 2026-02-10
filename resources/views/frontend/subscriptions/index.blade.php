@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="body__content">
-   <div class="content__one mr__top__30">
+   <div class="content__one">
       <div class="heading__section justify__content__space">
          <div class="heading__wrap">
             <h2 class="f__h2__large f__capitalize">Subscriptions</h2>
@@ -172,7 +172,7 @@
                   </tr>
                   @empty
                   <tr>
-                     <td colspan="5" class="text-center" style="padding: 2rem; color: #999;">No billing history yet.</td>
+                     <td colspan="5" class="text-center" style="padding: 20rem; color: #999;">No billing history yet.</td>
                   </tr>
                   @endforelse
                </tbody>

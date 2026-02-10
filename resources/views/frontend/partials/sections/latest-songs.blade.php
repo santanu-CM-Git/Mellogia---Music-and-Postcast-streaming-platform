@@ -1,7 +1,7 @@
                   <div class="content__one mr__top__30">
                      <div class="heading__section justify__content__space">
                         <h2 class="f__h2 f__capitalize">Biggest Hit Album</h2>
-                        <a href="#">View all</a>
+                        <a href="#" class="view__all__btn">View all</a>
                      </div>
 
                      <div class="silder__section mr__top__20">

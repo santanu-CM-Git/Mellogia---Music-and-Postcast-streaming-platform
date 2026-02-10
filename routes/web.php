@@ -187,6 +187,7 @@ Route::middleware(['auth', 'artist'])->group(function () {
 
         // Podcasts list route
         Route::get('/podcasts', [ArtistDashboardController::class, 'podcasts'])->name('podcasts');
+        Route::post('/podcasts/{podcast}/toggle-public', [ArtistDashboardController::class, 'togglePodcastPublic'])->name('podcasts.toggle-public');
     });
 });
 

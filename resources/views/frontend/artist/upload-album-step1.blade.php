@@ -7,6 +7,11 @@
     <div class="content__six mr__top__30">
         <div class="heading__wrap">
             <h2 class="f__h2__large">Upload New Album</h2>
+        </div>
+
+        @include('frontend.partials.upload-type-tabs')
+
+        <div class="heading__wrap">
             <h3 class="mr__top__30">Step 1: Add Songs to Album</h3>
         </div>
 

@@ -193,7 +193,7 @@
                            Play All
                         </a>
                         <a href="#" class="likePodcastBtn" data-podcast-id="${podcastId}" data-is-liked="${isLiked}">
-                           <i class="icon__box">
+                           <i class="ico__box">
                               <img src="${isLiked ? heartActiveIcon : heartIcon}" alt="Like">
                            </i>
                         </a>
@@ -249,7 +249,7 @@
             // About section
             aboutSection.innerHTML = `
                <div class="content__detail">
-                  <h2 class="f__h2 mr__top__32">About this episode</h2>
+                  <h2 class="f__h2  ">About this episode</h2>
                   <p class="sm__body__text mr__top__16">${description}</p>
                </div>
             `;
@@ -325,7 +325,7 @@
                   })
                   .then(async response => {
                      const data = await response.json();
-                     
+
                      if (!response.ok) {
                         if (response.status === 401) {
                            throw new Error('Unauthorized. Please login again.');
@@ -337,17 +337,17 @@
                            throw new Error(data.message || 'Failed to purchase podcast.');
                         }
                      }
-                     
+
                      return data;
                   })
                   .then(data => {
                      if (data.success) {
                         showToast('Podcast purchased successfully!', 'success');
-                        
+
                         // Hide locked section
                         lockedSection.style.display = 'none';
                         lockedSection.innerHTML = '';
-                        
+
                         // Show video player if video file exists
                         if (videoFile) {
                            const videoUrl = videoFile.startsWith('http') ? videoFile : '{{ asset("storage") }}/' + videoFile;
@@ -404,7 +404,7 @@
                   })
                   .then(async response => {
                      const data = await response.json();
-                     
+
                      if (!response.ok) {
                         if (response.status === 401) {
                            throw new Error('Unauthorized. Please login again.');
@@ -414,13 +414,13 @@
                            throw new Error(data.message || 'Failed to generate share link.');
                         }
                      }
-                     
+
                      return data;
                   })
                   .then(data => {
                      if (data.success && data.data && data.data.share_url) {
                         const shareUrl = data.data.share_url;
-                        
+
                         // Copy to clipboard
                         if (navigator.clipboard && navigator.clipboard.writeText) {
                            navigator.clipboard.writeText(shareUrl).then(() => {

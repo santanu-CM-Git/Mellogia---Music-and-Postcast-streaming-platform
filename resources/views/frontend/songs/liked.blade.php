@@ -101,9 +101,9 @@
 
                if (songs.length === 0) {
                   songsTableContainer.innerHTML = `
-                     <div style="text-align: center; padding: 4rem; color: #999;">
+                     <div style="text-align: center; padding:20rem 4rem 4rem; color: #999;">
                         <p>No liked songs found.</p>
-                        ${currentSearch ? '<p style="margin-top: 1rem;">Try adjusting your search.</p>' : '<p style="margin-top: 1rem;">Start liking songs to see them here!</p>'}
+                        ${currentSearch ? '<p style="margin-top: 10rem;">Try adjusting your search.</p>' : '<p style="margin-top: 1rem;">Start liking songs to see them here!</p>'}
                      </div>
                   `;
                   paginationContainer.innerHTML = '';

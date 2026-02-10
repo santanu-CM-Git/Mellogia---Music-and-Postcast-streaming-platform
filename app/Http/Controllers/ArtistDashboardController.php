@@ -239,12 +239,19 @@ class ArtistDashboardController extends Controller
             abort(403, 'You can only edit your own songs.');
         }
 
-        $artist = $user->artist;
-        $albums = $artist->albums()->get();
-        $languages = \App\Models\Language::getActive();
-        $song->load('languages');
+        $artistProfile = $user->artistProfile;
+        $languages = \App\Models\Language::orderBy('name')->get();
+        $genres = \App\Models\Genre::orderBy('name')->get();
 
-        return view('artist-dashboard.songs.edit', compact('song', 'artist', 'albums', 'languages'));
+        // Decode collaborator JSON fields into arrays
+        $contributors = $song->contributors ? (is_string($song->contributors) ? json_decode($song->contributors, true) : $song->contributors) : [];
+        $songWriters = $song->song_writers ? (is_string($song->song_writers) ? json_decode($song->song_writers, true) : $song->song_writers) : [];
+        $musicians = $song->musicians ? (is_string($song->musicians) ? json_decode($song->musicians, true) : $song->musicians) : [];
+
+        return view('frontend.artist.edit-song', compact(
+            'song', 'artistProfile', 'languages', 'genres',
+            'contributors', 'songWriters', 'musicians'
+        ));
     }
 
     public function updateSong(Request $request, Song $song)
@@ -258,111 +265,71 @@ class ArtistDashboardController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'album_id' => 'nullable|exists:albums,id',
-            'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240',
-            'cover_image' => 'nullable|image|max:2048',
-            'duration' => 'nullable|integer|min:0',
+            'is_explicit' => 'required|boolean',
+            'language_id' => 'required|exists:languages,id',
+            'genre_id' => 'required|exists:genres,id',
             'lyrics' => 'nullable|string|max:10000',
-            'details' => 'nullable|string|max:2000',
-            'language' => 'nullable|string|max:100',
-            'languages' => 'nullable|array',
-            'languages.*' => 'exists:languages,id',
-            'tags' => 'nullable|string|max:500',
-            'category' => 'nullable|string|max:100',
-            'is_public' => 'boolean',
+            'cover_image' => 'nullable|file',
+            'audio_file' => 'nullable|file',
+            'has_collaborator' => 'nullable|boolean',
+            'contributors' => 'nullable|array',
+            'contributors.*' => 'nullable|string|max:255',
+            'song_writers' => 'nullable|array',
+            'song_writers.*' => 'nullable|string|max:255',
+            'musicians' => 'nullable|array',
+            'musicians.*' => 'nullable|string|max:255',
         ]);
 
-        // Convert tags from comma-separated string to array
-        if (!empty($validated['tags'])) {
-            $validated['tags'] = array_map('trim', explode(',', $validated['tags']));
-            $validated['tags'] = array_filter($validated['tags']); // Remove empty values
-        } else {
-            $validated['tags'] = null;
-        }
+        try {
+            // Build the API request
+            $apiRequest = new Request();
+            $apiRequest->setUserResolver(fn() => $user);
 
-        // Verify album belongs to artist if provided
-        if ($validated['album_id']) {
-            $album = Album::find($validated['album_id']);
-            if ($album->user_id !== $user->id) {
-                return back()->withErrors(['album_id' => 'This album does not belong to you.'])->withInput();
+            $mergeData = [
+                'title' => $validated['title'],
+                'language_id' => $validated['language_id'],
+                'genre_id' => $validated['genre_id'],
+                'is_explicit' => $validated['is_explicit'],
+                'lyrics' => $validated['lyrics'] ?? null,
+            ];
+
+            // Handle collaborator fields — filter out empty values
+            $contributors = array_values(array_filter($validated['contributors'] ?? [], fn($v) => !empty(trim($v))));
+            $songWriters = array_values(array_filter($validated['song_writers'] ?? [], fn($v) => !empty(trim($v))));
+            $musicians = array_values(array_filter($validated['musicians'] ?? [], fn($v) => !empty(trim($v))));
+
+            $mergeData['contributors'] = $contributors;
+            $mergeData['song_writers'] = $songWriters;
+            $mergeData['musicians'] = $musicians;
+
+            $apiRequest->merge($mergeData);
+
+            // Handle file uploads
+            if ($request->hasFile('audio_file')) {
+                $apiRequest->files->set('song_file', $request->file('audio_file'));
             }
-        }
-
-        if ($request->hasFile('file_path')) {
-            // Delete old file
-            if ($song->file_path) {
-                Storage::disk('public')->delete($song->file_path);
+            if ($request->hasFile('cover_image')) {
+                $apiRequest->files->set('thumbnail', $request->file('cover_image'));
             }
-            $validated['file_path'] = $request->file('file_path')->store('songs', 'public');
-        }
 
-        if ($request->hasFile('cover_image')) {
-            // Delete old cover
-            if ($song->cover_image) {
-                Storage::disk('public')->delete($song->cover_image);
+            $apiController = new \App\Http\Controllers\Api\ArtistDashboardController();
+            $response = $apiController->updateSong($apiRequest, $song);
+            $responseData = json_decode($response->getContent(), true);
+
+            if ($response->getStatusCode() === 200 && ($responseData['success'] ?? false)) {
+                return redirect()->route('artist-dashboard.songs')->with('success', $responseData['message'] ?? 'Song updated successfully!');
             }
-            $validated['cover_image'] = $request->file('cover_image')->store('song-covers', 'public');
-        }
 
-        // Check if any actual content has changed (not just is_public)
-        $newAlbumId = $validated['album_id'] ?? null;
-        $oldAlbumId = $song->album_id;
-        $newDuration = $validated['duration'] ?? 0;
-
-        $contentChanged = $song->title !== $validated['title'] ||
-                         $oldAlbumId != $newAlbumId ||
-                         $request->hasFile('file_path') ||
-                         $request->hasFile('cover_image') ||
-                         $song->duration != $newDuration ||
-                         ($song->lyrics ?? '') !== ($validated['lyrics'] ?? '') ||
-                         ($song->details ?? '') !== ($validated['details'] ?? '') ||
-                         ($song->language ?? '') !== ($validated['language'] ?? '') ||
-                         ($song->category ?? '') !== ($validated['category'] ?? '') ||
-                         json_encode($song->tags ?? []) !== json_encode($validated['tags'] ?? []);
-
-        $isPublic = $validated['is_public'] ?? false;
-        $wasPublic = $song->is_public;
-
-        // If content changed and song was approved, reset approval status
-        if ($contentChanged && $song->approval_status === 'approved') {
-            if ($isPublic || $wasPublic) {
-                // If making public or was public, need approval again
-                if ($user->isPrimeArtist()) {
-                    $validated['approval_status'] = 'approved';
-                } else {
-                    $validated['approval_status'] = 'pending';
-                }
+            $error = $responseData['message'] ?? 'Update failed.';
+            if (isset($responseData['errors'])) {
+                $error .= ' ' . collect($responseData['errors'])->flatten()->implode(' ');
             }
-        }
-        // If only is_public changed and song is approved, keep it approved
-        elseif (!$contentChanged && $song->approval_status === 'approved') {
-            // Don't change approval status, just update is_public
-            unset($validated['approval_status']);
-        }
-        // If song is not approved yet, handle approval status
-        elseif ($isPublic && ($song->approval_status === 'pending' || $song->approval_status === 'rejected')) {
-            if ($user->isPrimeArtist()) {
-                $validated['approval_status'] = 'approved';
-            } else {
-                $validated['approval_status'] = 'pending';
-            }
-        } elseif (!$isPublic) {
-            // If making private, don't change approval status
-            unset($validated['approval_status']);
-        }
+            return back()->with('error', $error)->withInput();
 
-        $song->update($validated);
-
-        // Sync languages if provided
-        if (isset($validated['languages'])) {
-            $song->languages()->sync($validated['languages']);
+        } catch (\Exception $e) {
+            Log::error('SONG UPDATE - Exception: ' . $e->getMessage());
+            return back()->with('error', 'Error: ' . $e->getMessage())->withInput();
         }
-
-        $message = isset($validated['approval_status']) && $validated['approval_status'] === 'approved'
-            ? 'Song updated and approved successfully!'
-            : 'Song updated successfully!';
-
-        return redirect()->route('artist-dashboard.songs')->with('success', $message);
     }
 
     public function destroySong(Song $song)
@@ -720,6 +687,32 @@ class ArtistDashboardController extends Controller
         $stats = $this->getArtistStats($artist);
 
         return view('frontend.artist.my-podcasts', compact('podcasts', 'artist', 'stats'));
+    }
+
+    /**
+     * Toggle podcast public/private status
+     */
+    public function togglePodcastPublic(\App\Models\Podcast $podcast)
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        // Ensure podcast belongs to artist
+        if ($podcast->artist_id !== $artist->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only toggle your own podcasts.'
+            ], 403);
+        }
+
+        $isPublic = !$podcast->is_public;
+        $podcast->update(['is_public' => $isPublic]);
+
+        return response()->json([
+            'success' => true,
+            'is_public' => $podcast->is_public,
+            'message' => $isPublic ? 'Podcast is now public.' : 'Podcast is now private.'
+        ]);
     }
 
     /**

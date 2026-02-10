@@ -263,12 +263,12 @@ class Song extends Model
 
     /**
      * Get the route key for the model.
-     * Use 'id' for Filament/admin routes, slug for frontend
+     * Use 'id' for admin and artist-dashboard routes, slug for public frontend
      */
     public function getRouteKeyName()
     {
-        // Check if we're in admin/Filament context
-        if (request()->is('admin/*') || request()->is('filament/*')) {
+        // Use ID for admin, Filament, and artist-dashboard routes
+        if (request()->is('admin/*') || request()->is('filament/*') || request()->is('artist-dashboard/*')) {
             return 'id';
         }
         return 'slug';
