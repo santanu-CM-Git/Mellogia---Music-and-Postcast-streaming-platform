@@ -1,7 +1,7 @@
 <div class="content__one mr__top__48">
                      <div class="heading__section justify__content__space">
                         <h2 class="f__h2 f__capitalize">Popular Artists</h2>
-                        <a href="#">View all</a>
+                        <a href="{{ route('artists.index') }}" class="view__all__btn">View all</a>
                      </div>
                      <div class="silder__section mr__top__20">
                         <div class="slide-container slide__container__two swiper" id="popularArtistsSwiper">
@@ -84,9 +84,13 @@
                            .then(response => response.json())
                            .then(data => {
                               console.log('Popular Artists API Response:', data);
+                              
+                              //if (data.success && data.data && data.data.data && data.data.data.length > 0) {
+                              //   const artists = data.data.data;
 
-                              if (data.success && data.data && data.data.data && data.data.data.length > 0) {
-                                 const artists = data.data.data;
+                                 const artists = (data.data && data.data.data) ? data.data.data : (Array.isArray(data.data) ? data.data : []);
+
+                              if (data.success && artists.length > 0) {
                                  let artistsHTML = '';
 
                                  const fallbackImage = '{{ asset("frontend/assets/images/arijit.webp") }}';

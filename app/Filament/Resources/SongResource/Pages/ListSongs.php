@@ -13,9 +13,7 @@ class ListSongs extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\CreateAction::make(),
-        ];
+        return [];
     }
 
     protected function getTableQuery(): Builder

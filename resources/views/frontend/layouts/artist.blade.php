@@ -88,6 +88,45 @@
          });
          @endauth
       </script>
+      <!-- Toast Notification System -->
+      <style>
+         .mg-toast-container { position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 12px; }
+         .mg-toast { min-width: 300px; max-width: 400px; padding: 16px 20px; border-radius: 8px; display: flex !important; align-items: center; gap: 12px; animation: mgSlideIn 0.3s ease-out; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+         .mg-toast.success { background-color: #10b981; color: #fff; }
+         .mg-toast.error { background-color: #ef4444; color: #fff; }
+         .mg-toast.info { background-color: #3b82f6; color: #fff; }
+         .mg-toast.warning { background-color: #f59e0b; color: #fff; }
+         .mg-toast-message { flex: 1; }
+         .mg-toast-close { flex-shrink: 0; cursor: pointer; opacity: 0.7; display: flex; align-items: center; }
+         .mg-toast-close:hover { opacity: 1; }
+         @keyframes mgSlideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+         @keyframes mgSlideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+         .mg-toast.hiding { animation: mgSlideOut 0.3s ease-out forwards; }
+      </style>
+      <script>
+         function showToast(message, type, duration) {
+            type = type || 'info';
+            duration = duration || 3000;
+            var container = document.getElementById('mgToastContainer');
+            if (!container) {
+               container = document.createElement('div');
+               container.id = 'mgToastContainer';
+               container.className = 'mg-toast-container';
+               document.body.appendChild(container);
+            }
+            var t = document.createElement('div');
+            t.className = 'mg-toast ' + type;
+            t.innerHTML = '<div class="mg-toast-message">' + message + '</div>' +
+               '<div class="mg-toast-close" onclick="this.parentElement.remove()">' +
+               '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M12 4L4 12M4 4L12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>';
+            container.appendChild(t);
+            setTimeout(function() {
+               t.classList.add('hiding');
+               setTimeout(function() { if (t.parentElement) t.remove(); }, 300);
+            }, duration);
+         }
+      </script>
+
       @stack('scripts')
    </body>
 </html>

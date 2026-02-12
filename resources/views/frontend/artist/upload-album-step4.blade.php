@@ -36,8 +36,8 @@
                                     <h2 class="f__h1">{{ $albumData['title'] }}</h2>
                                     <div class="img__wrap mr__top__08">
                                         <div class="thumb__img">
-                                            @if($artistProfile && $artistProfile->profile_image)
-                                                <img src="{{ asset('storage/' . $artistProfile->profile_image) }}" alt="{{ $artistProfile->artist_name ?? 'Unknown Artist' }}">
+                                            @if($artistProfile && $artistProfile->image)
+                                                <img src="{{ $artistProfile->image }}" alt="{{ $artistProfile->artist_name ?? 'Unknown Artist' }}">
                                             @else
                                                 <img src="{{ asset('frontend/assets/images/img-12.webp') }}" alt="Artist">
                                             @endif
@@ -53,7 +53,7 @@
                                         <p>Songs<span>{{ str_pad($songs->count(), 2, '0', STR_PAD_LEFT) }}</span></p>
                                     </div>
                                     <div class="item__card__wrap">
-                                        <p>Total Duration<span>{{ gmdate('i', (int)($totalDuration ?? 0)) }} min {{ gmdate('s', (int)($totalDuration ?? 0)) }} sec</span></p>
+                                        <p>Total Duration<span>{{ $totalDuration ?? '00:00:00' }}</span></p>
                                     </div>
                                     <div class="item__card__wrap">
                                         <p>Status<span>{{ $albumData['is_public'] ? 'Public' : 'Private' }}</span></p>
@@ -65,7 +65,7 @@
                         @if(!empty($albumData['description']))
                             <div class="description__section mr__top__24">
                                 <h3>Description</h3>
-                                <p>{{ $albumData['description'] }}</p>
+                                <p class="mr__top__16">{{ $albumData['description'] }}</p>
                             </div>
                         @endif
 
@@ -96,14 +96,14 @@
                                             </div>
                                             {{ $song->title }}
                                         </td>
-                                        <td>{{ gmdate('i:s', (int)($song->duration ?? 0)) }}</td>
-                                        <td>
+                                        <td>{{ $song->duration ?? '00:00:00' }}</td>
+                                        {{-- <td>
                                             @if($song->file_path)
                                                 <a href="#" class="play-song" data-song-url="{{ asset('storage/' . $song->file_path) }}">
                                                     <i class="icon__box"><img src="{{ asset('frontend/assets/images/play-btn.svg') }}" alt="Play"/></i>
                                                 </a>
                                             @endif
-                                        </td>
+                                        </td> --}}
                                     </tr>
                                     @endforeach
                                 </tbody>

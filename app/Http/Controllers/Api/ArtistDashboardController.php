@@ -7,12 +7,13 @@ use App\Models\Album;
 use App\Models\ArtistProfile;
 use App\Models\Song;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ArtistDashboardController extends Controller
 {
-    public function index(Request $request)
+        public function index(Request $request)
     {
         $user = $request->user();
         $artist = $user->artistProfile;
@@ -24,22 +25,143 @@ class ArtistDashboardController extends Controller
             ], 400);
         }
 
-        $stats = $this->getArtistStats($artist);
-        $analytics = $this->getArtistAnalytics($artist);
+        // If artist profile is not approved yet
+        if ($artist->status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your artist profile is pending admin approval. You can access the dashboard once approved.',
+                'status' => $artist->status,
+            ], 403);
+        }
 
-        $recentSongs = $artist->songs()->latest()->take(5)->get();
-        $recentAlbums = $artist->albums()->latest()->take(5)->get();
+        $artist->loadCount(['followers', 'podcasts']);
+        $stats = $this->getArtistStats($artist);
+
+        // Chart data with configurable days
+        $chartDays = (int) $request->get('chart_days', 30);
+        if (!in_array($chartDays, [7, 30, 90])) {
+            $chartDays = 30;
+        }
+        $chartData = $this->getPerformanceChartData($artist, $chartDays);
 
         return response()->json([
             'success' => true,
             'data' => [
                 'artist' => $artist,
                 'stats' => $stats,
-                'analytics' => $analytics,
-                'recent_songs' => $recentSongs,
-                'recent_albums' => $recentAlbums,
+                'chart_data' => $chartData,
+                'chart_days' => $chartDays,
             ],
         ]);
+    }
+
+    /**
+     * Artist Earnings API
+     */
+    public function earnings(Request $request)
+    {
+        try {
+            $user = $request->user();
+            $artist = $user->artistProfile;
+
+            if (!$artist) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Artist profile not found.',
+                ], 404);
+            }
+
+            $podcastIds = $artist->podcasts()->pluck('id');
+
+            // Earnings summary
+            $totalEarnings = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->sum('amount_paid');
+
+            $earningsThisMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', now()->month)
+                ->whereYear('purchased_at', now()->year)
+                ->sum('amount_paid');
+
+            $earningsLastMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', now()->subMonth()->month)
+                ->whereYear('purchased_at', now()->subMonth()->year)
+                ->sum('amount_paid');
+
+            $totalSales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)->count();
+
+            $salesThisMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', now()->month)
+                ->whereYear('purchased_at', now()->year)
+                ->count();
+
+            // Monthly chart data (last 12 months)
+            $chartLabels = [];
+            $chartEarnings = [];
+            $chartSales = [];
+
+            for ($i = 11; $i >= 0; $i--) {
+                $date = now()->subMonths($i);
+                $chartLabels[] = $date->format('M Y');
+
+                $chartEarnings[] = (float) \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                    ->whereMonth('purchased_at', $date->month)
+                    ->whereYear('purchased_at', $date->year)
+                    ->sum('amount_paid');
+
+                $chartSales[] = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                    ->whereMonth('purchased_at', $date->month)
+                    ->whereYear('purchased_at', $date->year)
+                    ->count();
+            }
+
+            // Recent transactions (paginated)
+            $transactions = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->with(['podcast:id,title,image,price', 'user:id,name,email'])
+                ->latest('purchased_at')
+                ->paginate($request->get('per_page', 15));
+
+            // Top selling podcasts
+            $topPodcasts = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->select('podcast_id')
+                ->selectRaw('COUNT(*) as sales_count')
+                ->selectRaw('SUM(amount_paid) as total_revenue')
+                ->groupBy('podcast_id')
+                ->orderByDesc('total_revenue')
+                ->limit(10)
+                ->with('podcast:id,title,image,price')
+                ->get();
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'summary' => [
+                        'total_earnings' => (float) $totalEarnings,
+                        'earnings_this_month' => (float) $earningsThisMonth,
+                        'earnings_last_month' => (float) $earningsLastMonth,
+                        'total_sales' => $totalSales,
+                        'sales_this_month' => $salesThisMonth,
+                    ],
+                    'chart' => [
+                        'labels' => $chartLabels,
+                        'earnings' => $chartEarnings,
+                        'sales' => $chartSales,
+                    ],
+                    'top_podcasts' => $topPodcasts,
+                    'transactions' => $transactions,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error fetching artist earnings: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while fetching earnings.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
     }
 
     // Songs Management
@@ -279,10 +401,10 @@ class ArtistDashboardController extends Controller
                 'musicians' => 'nullable|array',
                 'musicians.*' => 'nullable|string|max:255',
                 'album_id' => 'nullable|exists:albums,id',
-                'song_file' => 'nullable|file|mimes:mp3,wav,ogg,mpeg',
-                'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg', // Backward compatibility
-                'thumbnail' => 'nullable|image', // max:2048 is in kilobytes
-                'cover_image' => 'nullable|image', // Backward compatibility, max:2048 is in kilobytes
+                'song_file' => 'nullable|file', // Removed mimes - will validate by extension
+                'file_path' => 'nullable|file', // Removed mimes - will validate by extension
+                'thumbnail' => 'nullable|file', // Removed image - will validate by extension
+                'cover_image' => 'nullable|file', // Removed image - will validate by extension
                 'duration' => 'nullable',
                 'lyrics' => 'nullable|string',
                 'details' => 'nullable|string',
@@ -298,9 +420,37 @@ class ArtistDashboardController extends Controller
                 'category' => 'nullable|string',
                 'copyright_info' => 'nullable|string',
                 'release_date' => 'nullable|date',
-                'release_time' => 'nullable|date_format:H:i:s',
+                'release_time' => 'nullable', // Removed strict date_format
                 'is_public' => 'nullable|boolean',
             ]);
+
+            // Validate audio file by extension (more reliable on servers than MIME)
+            $songFile = $request->hasFile('song_file') ? $request->file('song_file') : $request->file('file_path');
+            if ($songFile) {
+                $allowedAudioExt = ['mp3', 'wav', 'm4a', 'flac', 'ogg', 'aac', 'mpeg'];
+                $audioExt = strtolower($songFile->getClientOriginalExtension());
+                if (!in_array($audioExt, $allowedAudioExt)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Validation failed.',
+                        'errors' => ['song_file' => ['Audio file must be: ' . implode(', ', $allowedAudioExt)]],
+                    ], 422);
+                }
+            }
+
+            // Validate thumbnail by extension
+            $thumbnail = $request->hasFile('thumbnail') ? $request->file('thumbnail') : $request->file('cover_image');
+            if ($thumbnail) {
+                $allowedImageExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+                $imageExt = strtolower($thumbnail->getClientOriginalExtension());
+                if (!in_array($imageExt, $allowedImageExt)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Validation failed.',
+                        'errors' => ['thumbnail' => ['Image must be: ' . implode(', ', $allowedImageExt)]],
+                    ], 422);
+                }
+            }
 
             // Handle genre - convert name to ID if needed
             $genreInput = $validated['genre'] ?? $validated['genre_id'] ?? null;
@@ -362,8 +512,7 @@ class ArtistDashboardController extends Controller
                 }
             }
 
-            // Ensure at least one song file is provided
-            $songFile = $request->hasFile('song_file') ? $request->file('song_file') : $request->file('file_path');
+            // Ensure at least one song file is provided (songFile already set above)
             if (!$songFile) {
                 return response()->json([
                     'success' => false,
@@ -460,7 +609,7 @@ class ArtistDashboardController extends Controller
                 'user_id' => $user->id,
                 'file_path' => $filePath,
                 'cover_image' => $coverImagePath,
-                'duration' => $validated['duration'] ?? 0,
+                'duration' => $validated['duration'] ?? '00:00:00',
                 'lyrics' => $validated['lyrics'] ?? null,
                 'details' => $validated['details'] ?? null,
                 'language_id' => $languageId,
@@ -561,7 +710,7 @@ class ArtistDashboardController extends Controller
                 $rules['album_id'] = 'nullable|exists:albums,id';
             }
             if (isset($input['duration'])) {
-                $rules['duration'] = 'nullable|integer|min:0';
+                $rules['duration'] = 'nullable';
             }
             if (isset($input['lyrics'])) {
                 $rules['lyrics'] = 'nullable|string';
@@ -613,7 +762,7 @@ class ArtistDashboardController extends Controller
                 $rules['tags'] = 'nullable';
             }
             if ($request->hasFile('song_file')) {
-                $rules['song_file'] = 'nullable|file|mimes:mp3,wav,ogg,mpeg';
+                $rules['song_file'] = 'nullable|file';
             }
             // Handle both 'thumbnail' and 'cover_image' like storeSong
             if ($request->hasFile('thumbnail') || $request->hasFile('cover_image')) {
@@ -832,6 +981,11 @@ class ArtistDashboardController extends Controller
                 }
             }
 
+            // If song is being made private or non-approved, remove from album
+            if (isset($updateData['is_public']) && $updateData['is_public'] === false) {
+                $updateData['album_id'] = null;
+            }
+
             // Update the song
             if (!empty($updateData)) {
                 $song->update($updateData);
@@ -945,9 +1099,11 @@ class ArtistDashboardController extends Controller
 
         // If song is already approved, just toggle public/private without changing approval
         if ($song->approval_status === 'approved') {
-            $song->update([
-                'is_public' => $isPublic,
-            ]);
+            $updateData = ['is_public' => $isPublic];
+            if (!$isPublic) {
+                $updateData['album_id'] = null; // Remove from album when making private
+            }
+            $song->update($updateData);
 
             return response()->json([
                 'success' => true,
@@ -973,9 +1129,10 @@ class ArtistDashboardController extends Controller
                 ]);
             }
         } else {
-            // Making private - just update is_public, keep approval status
+            // Making private - remove from album and update is_public
             $song->update([
                 'is_public' => false,
+                'album_id' => null,
             ]);
         }
 
@@ -1445,6 +1602,9 @@ class ArtistDashboardController extends Controller
                 ], 404);
             }
 
+            // Free songs from album (set album_id to null)
+            Song::where('album_id', $album->id)->update(['album_id' => null]);
+
             // Soft delete the album (cover image is kept for potential restore)
             $album->delete();
 
@@ -1536,22 +1696,38 @@ class ArtistDashboardController extends Controller
      */
     private function getArtistStats($artist)
     {
-        $songs = $artist->songs();
-        $albums = $artist->albums();
+        // Use collections instead of query builders to avoid where-clause stacking
+        $songs = $artist->songs()->withCount('likedBy')->get();
+        $albums = $artist->albums()->get();
+        $podcastIds = $artist->podcasts()->pluck('id');
+
+        // Paid podcast sales: count of purchases for this artist's podcasts
+        $paid_podcast_sales = 0;
+        if (class_exists(\App\Models\PodcastPurchase::class)) {
+            $paid_podcast_sales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)->count();
+        }
+
+        $songsCount = $songs->count();
+        $totalPlays = $songs->sum('plays_count');
 
         return [
-            'songs_count' => $songs->count(),
+            'songs_count' => $songsCount,
             'albums_count' => $albums->count(),
-            'total_plays' => $songs->sum('plays_count'),
+            'total_plays' => $totalPlays,
             'public_songs' => $songs->where('is_public', true)->where('approval_status', 'approved')->count(),
             'pending_songs' => $songs->where('approval_status', 'pending')->count(),
             'rejected_songs' => $songs->where('approval_status', 'rejected')->count(),
             'private_songs' => $songs->where('is_public', false)->count(),
             'public_albums' => $albums->where('is_public', true)->where('approval_status', 'approved')->count(),
             'pending_albums' => $albums->where('approval_status', 'pending')->count(),
-            'total_likes' => $songs->withCount('likedBy')->get()->sum('liked_by_count'),
+            'total_likes' => $songs->sum('liked_by_count'),
             'total_followers' => $artist->followersCount(),
-            'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
+            'average_plays_per_song' => $songsCount > 0 ? round($totalPlays / $songsCount, 2) : 0,
+            'earnings_this_month' => (float) \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', now()->month)
+                ->whereYear('purchased_at', now()->year)
+                ->sum('amount_paid'),
+            'paid_podcast_sales' => $paid_podcast_sales,
         ];
     }
 
@@ -1642,6 +1818,66 @@ class ArtistDashboardController extends Controller
                 'total_plays' => $songs->sum('plays_count'),
                 'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
             ],
+        ];
+    }
+
+    /**
+     * Get performance chart data for the dashboard graph
+     */
+    private function getPerformanceChartData($artist, $days = 30)
+    {
+        $songIds = $artist->songs()->pluck('id');
+        $startDate = now()->subDays($days - 1)->startOfDay();
+
+        // Daily plays from song_play_history
+        $playsData = DB::table('song_play_history')
+            ->whereIn('song_id', $songIds)
+            ->where('played_at', '>=', $startDate)
+            ->selectRaw('DATE(played_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Daily likes from song_user (pivot)
+        $likesData = DB::table('song_user')
+            ->whereIn('song_id', $songIds)
+            ->where('created_at', '>=', $startDate)
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Daily new followers
+        $followersData = DB::table('artist_user')
+            ->where('artist_id', $artist->id)
+            ->where('created_at', '>=', $startDate)
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Build labels and data arrays for each day
+        $labels = [];
+        $plays = [];
+        $likes = [];
+        $followers = [];
+
+        for ($i = 0; $i < $days; $i++) {
+            $date = now()->subDays($days - 1 - $i)->format('Y-m-d');
+            $labels[] = now()->subDays($days - 1 - $i)->format('M d');
+            $plays[] = $playsData[$date] ?? 0;
+            $likes[] = $likesData[$date] ?? 0;
+            $followers[] = $followersData[$date] ?? 0;
+        }
+
+        return [
+            'labels' => $labels,
+            'plays' => $plays,
+            'likes' => $likes,
+            'followers' => $followers,
         ];
     }
 

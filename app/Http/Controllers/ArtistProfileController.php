@@ -124,4 +124,69 @@ class ArtistProfileController extends Controller
             'user' => $user,
         ]);
     }
+
+    public function edit()
+    {
+        $user = Auth::user();
+
+        if (!$user->artistProfile) {
+            return redirect()->route('artist.account-application');
+        }
+
+        if ($user->artistProfile->status === 'pending') {
+            return redirect()->route('artist.pending-status');
+        }
+
+        $profile = $user->artistProfile;
+
+        return view('frontend.artist-profile-edit', [
+            'profile' => $profile,
+            'user' => $user,
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $user = Auth::user();
+
+        if (!$user->artistProfile) {
+            return redirect()->route('artist.account-application');
+        }
+
+        $validated = $request->validate([
+            'artist_name' => 'required|string|max:255',
+            'bio' => 'nullable|string|max:5000',
+            'image' => 'nullable|image|max:2048',
+            'cover_photo' => 'nullable|image|max:4096',
+        ]);
+
+        $profile = $user->artistProfile;
+        $updateData = [
+            'artist_name' => $validated['artist_name'],
+            'bio' => $validated['bio'] ?? null,
+        ];
+
+        // Handle profile image upload
+        if ($request->hasFile('image')) {
+            $oldImage = $profile->getRawOriginal('image');
+            if ($oldImage) {
+                Storage::disk('public')->delete($oldImage);
+            }
+            $updateData['image'] = $request->file('image')->store('artist-profiles', 'public');
+        }
+
+        // Handle cover photo upload
+        if ($request->hasFile('cover_photo')) {
+            $oldCover = $profile->getRawOriginal('cover_photo');
+            if ($oldCover) {
+                Storage::disk('public')->delete($oldCover);
+            }
+            $updateData['cover_photo'] = $request->file('cover_photo')->store('artist-profiles/cover-photos', 'public');
+        }
+
+        $profile->update($updateData);
+
+        return redirect()->route('artist-profile.show')
+            ->with('success', 'Profile updated successfully!');
+    }
 }

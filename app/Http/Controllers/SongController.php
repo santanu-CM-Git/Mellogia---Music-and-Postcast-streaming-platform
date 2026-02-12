@@ -159,22 +159,26 @@ class SongController extends Controller
 
     public function show(Request $request, $id, $slug = null)
     {
-        // Find song by ID
-        $song = Song::where('id', $id)
-            ->where('is_public', true)
-            ->where('approval_status', 'approved')
-            ->first();
+        // Find song by ID (without status filter — we check access below)
+        $song = Song::where('id', $id)->first();
 
-        // Only show approved songs publicly (or own songs for artists)
-        $user = auth()->user();
         if (!$song) {
             abort(404);
         }
 
-        if (!$user || !($user->isArtist() && $song->user_id === $user->id)) {
-            if ($song->approval_status !== 'approved' || !$song->is_public) {
-                abort(404);
-            }
+        $user = auth()->user();
+        $isOwner = $user && $song->user_id === $user->id;
+
+        // If song is not approved/public, only the owner can view it
+        if (!$isOwner && ($song->approval_status !== 'approved' || !$song->is_public)) {
+            // Show the page with a restriction popup
+            return view('songs.show', [
+                'song' => $song,
+                'songId' => $song->id,
+                'relatedSongs' => collect(),
+                'userPlaylists' => null,
+                'restricted' => true,
+            ]);
         }
 
         // If slug is provided, validate it matches the song title

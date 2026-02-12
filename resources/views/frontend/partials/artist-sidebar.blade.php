@@ -88,7 +88,7 @@
                </li>
                <div class="sidenav__menu__heading mr__top__08">EARNINGS</div>
                <li>
-                  <a class="nav-link nav__link {{ request()->routeIs('artist.account-application') ? 'active' : '' }}" href="{{ route('artist.account-application') }}">
+                  <a class="nav-link nav__link {{ request()->routeIs('artist-dashboard.earnings') ? 'active' : '' }}" href="{{ route('artist-dashboard.earnings') }}">
                      <i class="nav__link__icon">
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
                            <g clip-path="url(#clip0_787_9383)">
@@ -97,7 +97,19 @@
                            <defs><clipPath id="clip0_787_9383"><rect width="18" height="18" fill="white"/></clipPath></defs>
                         </svg>
                      </i>
-                     Application for Artist Account
+                     My Earnings
+                  </a>
+               </li>
+               <div class="sidenav__menu__heading mr__top__08">PROFILE</div>
+               <li>
+                  <a class="nav-link nav__link {{ request()->routeIs('my-profile.*') ? 'active' : '' }}" href="{{ route('my-profile.show') }}">
+                     <i class="nav__link__icon">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <path d="M6 4.5C6 5.29565 6.31607 6.05871 6.87868 6.62132C7.44129 7.18393 8.20435 7.5 9 7.5C9.79565 7.5 10.5587 7.18393 11.1213 6.62132C11.6839 6.05871 12 5.29565 12 4.5C12 3.70435 11.6839 2.94129 11.1213 2.37868C10.5587 1.81607 9.79565 1.5 9 1.5C8.20435 1.5 7.44129 1.81607 6.87868 2.37868C6.31607 2.94129 6 3.70435 6 4.5Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+                           <path d="M15 13.125C15 14.989 15 16.5 9 16.5C3 16.5 3 14.989 3 13.125C3 11.261 5.68629 9.75 9 9.75C12.3137 9.75 15 11.261 15 13.125Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+                        </svg>
+                     </i>
+                     My Profile
                   </a>
                </li>
             </ul>

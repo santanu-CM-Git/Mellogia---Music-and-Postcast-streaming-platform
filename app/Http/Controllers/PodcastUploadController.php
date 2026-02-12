@@ -42,23 +42,55 @@ class PodcastUploadController extends Controller
      */
     public function storeStep1(Request $request)
     {
+        // Check if PHP's upload limits caused an empty request (large video files)
+        $postMaxSize = ini_get('post_max_size');
+        $uploadMaxSize = ini_get('upload_max_filesize');
+
+        if (empty($request->all()) && empty($request->allFiles())) {
+            return back()->withErrors([
+                'audio_file' => "Upload failed! Your file is too large. Server limits: post_max_size={$postMaxSize}, upload_max_filesize={$uploadMaxSize}. Please upload a smaller file or contact admin to increase limits."
+            ])->withInput();
+        }
+
+        // Check for PHP upload errors
+        if ($request->hasFile('audio_file') && $request->file('audio_file')->getError() !== UPLOAD_ERR_OK) {
+            $errorMessages = [
+                UPLOAD_ERR_INI_SIZE => "File exceeds upload_max_filesize ({$uploadMaxSize})",
+                UPLOAD_ERR_FORM_SIZE => "File exceeds MAX_FILE_SIZE in form",
+                UPLOAD_ERR_PARTIAL => "File was only partially uploaded",
+                UPLOAD_ERR_NO_FILE => "No file was uploaded",
+                UPLOAD_ERR_NO_TMP_DIR => "Missing temporary folder",
+                UPLOAD_ERR_CANT_WRITE => "Failed to write file to disk",
+            ];
+            $uploadError = $request->file('audio_file')->getError();
+            $errorMsg = $errorMessages[$uploadError] ?? "Unknown upload error (code: {$uploadError})";
+            return back()->withErrors(['audio_file' => $errorMsg])->withInput();
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:5000',
             'category_id' => 'required|exists:categories,id',
-            'audio_file' => 'required_without:existing_audio|file|mimes:mp3,wav,m4a,flac,mp4,avi,mov,webm|max:102400', // 100MB max
+            'audio_file' => 'required_without:existing_audio|file|max:512000', // 500MB max — video files can be large
         ]);
 
         $podcastData = session('upload_podcast_data', []);
 
-        // Handle audio file upload to temporary location
+        // Handle file upload to temporary location
         if ($request->hasFile('audio_file')) {
-            // Delete old audio if exists
+            $file = $request->file('audio_file');
+            $allowedExtensions = ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'wav', 'm4a', 'flac'];
+            $ext = strtolower($file->getClientOriginalExtension());
+            if (!in_array($ext, $allowedExtensions)) {
+                return back()->withErrors(['audio_file' => 'File must be one of: ' . implode(', ', $allowedExtensions)])->withInput();
+            }
+
+            // Delete old file if exists
             if (isset($podcastData['audio_path'])) {
                 Storage::disk('public')->delete($podcastData['audio_path']);
             }
 
-            $audioPath = $request->file('audio_file')->store('temp/podcasts/audio', 'public');
+            $audioPath = $file->store('temp/podcasts/audio', 'public');
             $podcastData['audio_path'] = $audioPath;
             $podcastData['audio_full_path'] = Storage::disk('public')->path($audioPath);
             $podcastData['audio_original_name'] = $request->file('audio_file')->getClientOriginalName();

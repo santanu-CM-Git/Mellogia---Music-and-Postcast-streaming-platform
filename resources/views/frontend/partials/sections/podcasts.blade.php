@@ -98,12 +98,16 @@
                                     const artistName = podcast.artist ? (podcast.artist.artist_name || 'Unknown Artist') : 'Unknown Artist';
                                     const artistSlug = artistName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
                                     const podcastId = podcast.id;
-
+                                    const price = podcast.price && parseFloat(podcast.price) > 0 ? '$' + parseFloat(podcast.price).toFixed(2) : 'Free';
+                                    
                                     podcastsHTML += `
                                        <div class="card swiper-slide slider__slide__two">
                                           <a href="/podcasts/${podcastId}">
                                              <div class="slider__card__two">
                                                 <img src="${image}" alt="${podcastTitle}" onerror="this.onerror=null; this.src='${fallbackImage}';"/>
+                                                <div class="price__tag">
+                                                        ${price}
+                                                    </div>
                                              </div>
                                              <div class="card__footer">
                                                 <h3 class="f__h3__medium mr__top__12 f__capitalize">${podcastTitle}</h3>

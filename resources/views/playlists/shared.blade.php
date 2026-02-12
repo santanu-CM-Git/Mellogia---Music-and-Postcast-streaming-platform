@@ -72,7 +72,7 @@ use Illuminate\Support\Facades\Storage;
                     <h3 class="font-medium">{{ $song->title }}</h3>
                     <p class="text-sm text-gray-400">{{ $song->artist->name }}</p>
                 </div>
-                <span class="text-sm text-gray-400">{{ gmdate('i:s', $song->duration) }}</span>
+                <span class="text-sm text-gray-400">{{ $song->duration ?? '00:00:00' }}</span>
             </div>
             @endforeach
         </div>

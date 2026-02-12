@@ -38,18 +38,19 @@
                   <div class="form-group form__group upload__group">
                      <label>Upload Your File</label>
                      <div class="upload__wrapper">
-                        <div class="upload__box">
+                        <div class="upload__box" id="artworkUploadBox">
                            <input type="file" id="artworkUpload" name="image" accept="image/*" hidden>
                            <label for="artworkUpload" class="upload__label">
-                              <i class="upload__icon">
+                              <i class="upload__icon" id="uploadIcon">
                                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M2 6V10C2 10.2652 2.10536 10.5196 2.29289 10.7071C2.48043 10.8946 2.73478 11 3 11H9C9.26522 11 9.51957 10.8946 9.70711 10.7071C9.89464 10.5196 10 10.2652 10 10V6" stroke="white" stroke-linecap="round" stroke-linejoin="round"></path>
                                     <path d="M8 3L6 1L4 3" stroke="white" stroke-linecap="round" stroke-linejoin="round"></path>
                                     <path d="M6 1V7.5" stroke="white" stroke-linecap="round" stroke-linejoin="round"></path>
                                  </svg>
                               </i>
-                              <span class="upload__btn">Select an image file</span>
-                              <p>Or drag image file here to upload</p>
+                              <span class="upload__btn" id="uploadFileName">Select an image file</span>
+                              <p id="uploadHint">Or drag image file here to upload</p>
+                              <img src="" alt="Image Preview" id="artworkPreview" style="max-width: 200px; max-height: 200px; object-fit: cover; border-radius: 8px; display: none; margin-top: 10px;">
                            </label>
                         </div>
                         <div class="upload__info">
@@ -89,3 +90,35 @@
       </div>
    </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('artworkUpload').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (file) {
+        // Validate it's an image
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image file.');
+            this.value = '';
+            return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var preview = document.getElementById('artworkPreview');
+            var icon = document.getElementById('uploadIcon');
+            var fileName = document.getElementById('uploadFileName');
+            var hint = document.getElementById('uploadHint');
+
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+
+            if (icon) icon.style.display = 'none';
+            if (fileName) fileName.textContent = file.name;
+            if (hint) hint.textContent = 'Click to change image';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+@endpush

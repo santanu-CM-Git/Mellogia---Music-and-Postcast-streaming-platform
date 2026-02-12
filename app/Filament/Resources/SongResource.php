@@ -6,6 +6,8 @@ use App\Filament\Resources\SongResource\Pages;
 use App\Models\Song;
 use Filament\Actions;
 use Filament\Forms;
+use Filament\Infolists;
+use Filament\Schemas\Components\Section;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
@@ -25,80 +27,118 @@ class SongResource extends Resource
         return 'Music Management';
     }
 
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
+    }
+
     public static function form(Schema $schema): Schema
     {
-        $user = auth()->user();
-        $isArtist = $user && $user->isArtist();
-
         return $schema
             ->schema([
                 Forms\Components\TextInput::make('title')
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\Select::make('artist_id')
-                    ->relationship('artist', 'artist_name')
-                    ->required()
-                    ->searchable()
-                    ->preload()
-                    ->disabled(fn () => $isArtist)
-                    ->default(fn () => $isArtist ? $user->artist?->id : null),
-                Forms\Components\Select::make('album_id')
-                    ->relationship('album', 'title', function ($query) use ($isArtist, $user) {
-                        if ($isArtist) {
-                            return $query->where('user_id', $user->id);
-                        }
-                        return $query;
-                    })
-                    ->searchable()
-                    ->preload(),
-                Forms\Components\FileUpload::make('file_path')
-                    ->required()
-                    ->acceptedFileTypes(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg'])
-                    ->directory('songs')
-                    ->disk('public')
-                    ->visibility('public')
-                    ->columnSpanFull(),
-                Forms\Components\FileUpload::make('cover_image')
-                    ->image()
-                    ->directory('song-covers')
-                    ->disk('public')
-                    ->visibility('public')
-                    ->columnSpanFull(),
-                Forms\Components\TextInput::make('duration')
-                    ->numeric()
-                    ->default(0)
-                    ->label('Duration (seconds)'),
-                Forms\Components\Textarea::make('lyrics')
-                    ->rows(8)
-                    ->maxLength(10000)
-                    ->columnSpanFull(),
-                Forms\Components\Textarea::make('details')
-                    ->label('Details/Description')
-                    ->rows(4)
-                    ->maxLength(2000)
-                    ->columnSpanFull(),
-                Forms\Components\Select::make('languages')
-                    ->relationship('languages', 'name')
-                    ->multiple()
-                    ->searchable()
-                    ->preload()
-                    ->label('Languages')
-                    ->helperText('Select one or more languages for this song'),
-                Forms\Components\TagsInput::make('tags')
-                    ->label('Tags')
-                    ->placeholder('Type and press Enter to add tags (e.g., new, best, 2025)')
-                    ->helperText('Add tags like: new, best, 2025, trending, etc.')
-                    ->separator(',')
-                    ->splitKeys(['Tab', ',']),
-                Forms\Components\Select::make('genre_id')
-                    ->relationship('genre', 'name')
-                    ->searchable()
-                    ->preload()
-                    ->label('Genre'),
-                Forms\Components\Toggle::make('is_public')
-                    ->label('Public')
-                    ->helperText('If enabled, song will be visible to all users. If disabled, only you can see it.')
-                    ->default(true),
+                    ->disabled(),
+            ]);
+    }
+
+    public static function infolist(Schema $infolist): Schema
+    {
+        return $infolist
+            ->schema([
+                Section::make('Song Details')
+                    ->schema([
+                        Infolists\Components\ImageEntry::make('cover_image')
+                            ->label('Cover Image')
+                            ->height(200)
+                            ->getStateUsing(fn ($record) => $record->getRawOriginal('cover_image') ? asset('storage/' . $record->getRawOriginal('cover_image')) : null)
+                            ->columnSpanFull(),
+                        Infolists\Components\TextEntry::make('title')
+                            ->label('Title')
+                            ->weight('bold'),
+                        Infolists\Components\TextEntry::make('artist.artist_name')
+                            ->label('Artist'),
+                        Infolists\Components\TextEntry::make('album.title')
+                            ->label('Album')
+                            ->default('No Album'),
+                        Infolists\Components\TextEntry::make('duration')
+                            ->label('Duration')
+                            ->getStateUsing(fn ($record) => $record->getRawOriginal('duration') ?? '00:00:00'),
+                        Infolists\Components\TextEntry::make('plays_count')
+                            ->label('Total Plays')
+                            ->numeric(),
+                        Infolists\Components\TextEntry::make('genre.name')
+                            ->label('Genre')
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('language.name')
+                            ->label('Language')
+                            ->badge()
+                            ->default('N/A'),
+                    ])->columns(2),
+
+                Section::make('Audio Player')
+                    ->schema([
+                        Infolists\Components\ViewEntry::make('audio_url')
+                            ->label('')
+                            ->getStateUsing(fn ($record) => $record->getRawOriginal('file_path') ? asset('storage/' . $record->getRawOriginal('file_path')) : null)
+                            ->view('filament.infolists.audio-player')
+                            ->columnSpanFull(),
+                    ]),
+
+                Section::make('Status')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('approval_status')
+                            ->label('Approval Status')
+                            ->badge()
+                            ->color(fn (string $state): string => match ($state) {
+                                'approved' => 'success',
+                                'pending' => 'warning',
+                                'rejected' => 'danger',
+                                default => 'gray',
+                            })
+                            ->formatStateUsing(fn (?string $state): string => $state ? ucfirst($state) : 'Pending'),
+                        Infolists\Components\IconEntry::make('is_public')
+                            ->label('Public')
+                            ->boolean(),
+                        Infolists\Components\IconEntry::make('is_explicit')
+                            ->label('Explicit')
+                            ->boolean(),
+                    ])->columns(3),
+
+                Section::make('Lyrics')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('lyrics')
+                            ->label('')
+                            ->markdown()
+                            ->default('No lyrics available')
+                            ->columnSpanFull(),
+                    ])->collapsible(),
+
+                Section::make('Additional Info')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('details')
+                            ->label('Description')
+                            ->default('N/A')
+                            ->columnSpanFull(),
+                        Infolists\Components\TextEntry::make('contributors')
+                            ->label('Contributors')
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('song_writers')
+                            ->label('Song Writers')
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('musicians')
+                            ->label('Musicians')
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('copyright_info')
+                            ->label('Copyright')
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('release_date')
+                            ->label('Release Date')
+                            ->date()
+                            ->default('N/A'),
+                        Infolists\Components\TextEntry::make('created_at')
+                            ->label('Uploaded At')
+                            ->dateTime(),
+                    ])->columns(2)->collapsible(),
             ]);
     }
 
@@ -107,12 +147,13 @@ class SongResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\ImageColumn::make('cover_image')
-                    ->disk('public')
+                    ->getStateUsing(fn ($record) => $record->getRawOriginal('cover_image') ? asset('storage/' . $record->getRawOriginal('cover_image')) : null)
                     ->circular(),
                 Tables\Columns\TextColumn::make('title')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('artist.name')
+                Tables\Columns\TextColumn::make('artist.artist_name')
+                    ->label('Artist')
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('album.title')
@@ -120,29 +161,12 @@ class SongResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('duration')
                     ->label('Duration')
-                    ->formatStateUsing(fn ($state) => gmdate('i:s', (int) ($state ?? 0)))
+                    ->getStateUsing(fn ($record) => $record->getRawOriginal('duration') ?? '00:00:00')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('languages.name')
-                    ->label('Languages')
-                    ->badge()
-                    ->separator(',')
-                    ->searchable()
-                    ->toggleable(),
-                Tables\Columns\TextColumn::make('tags')
-                    ->label('Tags')
-                    ->badge()
-                    ->separator(',')
-                    ->searchable()
-                    ->toggleable(),
-                Tables\Columns\TextColumn::make('language')
-                    ->label('Language (Legacy)')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('category')
+                Tables\Columns\TextColumn::make('language.name')
+                    ->label('Language')
                     ->badge()
                     ->searchable()
-                    ->sortable()
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('approval_status')
                     ->label('Approval')
@@ -179,24 +203,19 @@ class SongResource extends Resource
                     ]),
                 Tables\Filters\TernaryFilter::make('is_public')
                     ->label('Public'),
-                Tables\Filters\SelectFilter::make('category')
-                    ->options(\App\Models\Category::getOptions())
-                    ->label('Category'),
-                Tables\Filters\SelectFilter::make('languages')
-                    ->relationship('languages', 'name')
+                Tables\Filters\SelectFilter::make('language_id')
+                    ->relationship('language', 'name')
                     ->label('Language')
                     ->searchable()
                     ->preload(),
-                Tables\Filters\SelectFilter::make('language')
-                    ->label('Language (Legacy)'),
             ])
             ->actions([
-                Actions\EditAction::make(),
+                Actions\ViewAction::make(),
                 Actions\Action::make('approve')
                     ->label('Approve')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn ($record) => $record && $record->approval_status === 'pending')
+                    ->visible(fn ($record) => $record && $record->approval_status !== 'approved')
                     ->action(function ($record) {
                         $record->update([
                             'approval_status' => 'approved',
@@ -209,15 +228,30 @@ class SongResource extends Resource
                     ->label('Reject')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn ($record) => $record && $record->approval_status === 'pending')
+                    ->visible(fn ($record) => $record && $record->approval_status !== 'rejected')
                     ->action(function ($record) {
                         $record->update([
                             'approval_status' => 'rejected',
                             'is_public' => false,
+                            'album_id' => null,
                         ]);
                     })
                     ->requiresConfirmation()
-                    ->tooltip('Reject song and keep it private'),
+                    ->tooltip('Reject song, make private and remove from album'),
+                Actions\Action::make('toggle_public')
+                    ->label(fn ($record) => $record->is_public ? 'Make Private' : 'Make Public')
+                    ->icon(fn ($record) => $record->is_public ? 'heroicon-o-eye-slash' : 'heroicon-o-eye')
+                    ->color('warning')
+                    ->visible(fn ($record) => $record && $record->approval_status === 'approved')
+                    ->action(function ($record) {
+                        $data = ['is_public' => !$record->is_public];
+                        if ($record->is_public) {
+                            $data['album_id'] = null;
+                        }
+                        $record->update($data);
+                    })
+                    ->requiresConfirmation()
+                    ->tooltip('Toggle public/private visibility'),
                 Actions\DeleteAction::make(),
             ])
             ->bulkActions([
@@ -225,12 +259,21 @@ class SongResource extends Resource
             ]);
     }
 
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
     public static function getPages(): array
     {
         return [
             'index' => Pages\ListSongs::route('/'),
-            'create' => Pages\CreateSong::route('/create'),
-            'edit' => Pages\EditSong::route('/{record}/edit'),
+            'view' => Pages\ViewSong::route('/{record}'),
         ];
     }
 }

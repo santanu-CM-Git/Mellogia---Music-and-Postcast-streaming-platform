@@ -22,7 +22,12 @@ class GenreResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Music Management';
+        return 'Master';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
     }
 
     public static function getNavigationLabel(): string
@@ -39,7 +44,7 @@ class GenreResource extends Resource
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function ($set, $state) {
+                    ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set, $state) {
                         $set('slug', \Illuminate\Support\Str::slug($state));
                     }),
                 Forms\Components\TextInput::make('slug')
@@ -106,6 +111,10 @@ class GenreResource extends Resource
                 Tables\Columns\TextColumn::make('description')
                     ->limit(50)
                     ->toggleable(),
+                Tables\Columns\TextColumn::make('songs_count')
+                    ->label('Songs')
+                    ->counts('songs')
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean()
@@ -128,7 +137,8 @@ class GenreResource extends Resource
             ])
             ->actions([
                 Actions\EditAction::make(),
-                Actions\DeleteAction::make(),
+                Actions\DeleteAction::make()
+                    ->hidden(fn ($record) => $record->songs()->count() > 0),
             ])
             ->bulkActions([
                 Actions\DeleteBulkAction::make(),

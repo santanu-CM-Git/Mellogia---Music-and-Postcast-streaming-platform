@@ -22,6 +22,11 @@ class EnsureOnboardingCompleted
             return $next($request);
         }
 
+        // Allow user profile routes without onboarding
+        if ($request->routeIs('my-profile.*')) {
+            return $next($request);
+        }
+
         // Allow subscription routes so subscription page opens without redirect
         if ($request->routeIs('subscriptions.*')) {
             return $next($request);

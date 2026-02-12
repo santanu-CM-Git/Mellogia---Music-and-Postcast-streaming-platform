@@ -24,9 +24,10 @@ class AlbumUploadController extends Controller
                 ->with('error', 'You need to create an artist profile first.');
         }
 
-        // Get songs without album (available for album assignment)
+        // Get only approved songs without album (available for album assignment)
         $songs = $artist->songs()
             ->whereNull('album_id')
+            ->where('approval_status', 'approved')
             ->with(['language', 'genre'])
             ->latest()
             ->get();
@@ -224,10 +225,16 @@ class AlbumUploadController extends Controller
             ->with(['language', 'genre'])
             ->get();
 
-        // Calculate total duration (ensure each duration is cast to integer)
-        $totalDuration = $songs->sum(function ($song) {
-            return (int) ($song->duration ?? 0);
+        // Calculate total duration from H:i:s strings
+        $totalSeconds = $songs->sum(function ($song) {
+            $dur = $song->getRawOriginal('duration') ?? '00:00:00';
+            if (is_numeric($dur)) return (int) $dur;
+            $parts = explode(':', $dur);
+            return count($parts) === 3
+                ? ((int)$parts[0] * 3600) + ((int)$parts[1] * 60) + (int)$parts[2]
+                : 0;
         });
+        $totalDuration = gmdate('H:i:s', $totalSeconds);
 
         return view('frontend.artist.upload-album-step4', [
             'albumData' => $albumData,

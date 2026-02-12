@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 class Language extends Model
@@ -47,6 +48,11 @@ class Language extends Model
     {
         return $this->belongsToMany(Song::class, 'language_song')
             ->withTimestamps();
+    }
+
+    public function linkedSongs(): HasMany
+    {
+        return $this->hasMany(Song::class, 'language_id');
     }
 
     /**

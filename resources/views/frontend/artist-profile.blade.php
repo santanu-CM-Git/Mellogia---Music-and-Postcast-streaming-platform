@@ -12,7 +12,7 @@
          <div class="content__detail">
             <h2 class="f__h1">{{ $profile->artist_name }}</h2>
             <p class="mr__top__08">{{ optional($profile->user)->name ?? 'Artist' }}</p>
-            <a class="btn btn__wrap trans__bg__btn" href="#">
+            <a class="btn btn__wrap trans__bg__btn" href="{{ route('artist-profile.edit') }}">
                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <g clip-path="url(#clip0_394_14352)">
                      <path fill-rule="evenodd" clip-rule="evenodd" d="M14.7335 4.28579C13.3162 5.70312 9.9895 9.02912 9.17816 9.83779C9.00444 10.0113 8.7977 10.1482 8.57016 10.2405C7.9195 10.5105 6.33216 11.1331 5.8655 11.1645C5.72793 11.1737 5.58998 11.1534 5.4609 11.105C5.33183 11.0565 5.21461 10.981 5.11711 10.8835C5.01962 10.786 4.94411 10.6688 4.89566 10.5397C4.8472 10.4106 4.82691 10.2727 4.83616 10.1351C4.8675 9.66846 5.49016 8.08246 5.7555 7.43446C5.84816 7.20446 5.98616 6.99579 6.1615 6.82112L11.7148 1.26712C11.9839 0.998516 12.3486 0.847656 12.7288 0.847656C13.109 0.847656 13.4737 0.998516 13.7428 1.26712L14.7335 2.25779C15.0021 2.52689 15.153 2.89157 15.153 3.27179C15.153 3.65201 15.0021 4.01669 14.7335 4.28579ZM5.83816 10.1625C6.29416 10.1051 7.62683 9.54912 8.18683 9.31646C8.29326 9.27462 8.38994 9.2113 8.47083 9.13046L8.4715 9.12979C10.3243 7.28061 12.1759 5.43017 14.0262 3.57846C14.0665 3.53821 14.0985 3.49041 14.1203 3.43778C14.1421 3.38516 14.1533 3.32876 14.1533 3.27179C14.1533 3.21482 14.1421 3.15842 14.1203 3.10579C14.0985 3.05317 14.0665 3.00537 14.0262 2.96512L13.0355 1.97446C12.9952 1.93414 12.9474 1.90216 12.8948 1.88034C12.8422 1.85851 12.7858 1.84728 12.7288 1.84728C12.6719 1.84728 12.6155 1.85851 12.5628 1.88034C12.5102 1.90216 12.4624 1.93414 12.4222 1.97446L6.86816 7.52846C6.7882 7.608 6.72535 7.70306 6.6835 7.80779L6.68216 7.81046C6.45216 8.37179 5.89549 9.70579 5.83816 10.1625Z" fill="white"/>
@@ -25,7 +25,7 @@
                      </clipPath>
                   </defs>
                </svg>
-               Edit Image
+               Edit Profile
             </a>
          </div>
          <div class="profile__links mr__top__56">
@@ -42,7 +42,7 @@
                   </a>
                </div>
                <div class="item__card__wrap">
-                  <a href="#">
+                  <a href="{{ route('artist-dashboard.songs') }}">
                      <div class="card__header">
                         <i class="icon__box">
                            <img src="{{ asset('frontend/assets/images/song-pink.svg') }}" alt="" />
@@ -53,7 +53,7 @@
                   </a>
                </div>
                <div class="item__card__wrap">
-                  <a href="#">
+                  <a href="{{ route('artist-dashboard.albums') }}">
                      <div class="card__header">
                         <i class="icon__box">
                            <img src="{{ asset('frontend/assets/images/album-pink.svg') }}" alt="" />
@@ -64,7 +64,7 @@
                   </a>
                </div>
                <div class="item__card__wrap">
-                  <a href="#">
+                  <a href="{{ route('artist-dashboard.podcasts') }}">
                      <div class="card__header">
                         <i class="icon__box">
                            <img src="{{ asset('frontend/assets/images/podcast-pink.svg') }}" alt="" />
@@ -89,20 +89,19 @@
          <a class="btn btn__wrap trans__bg__btn hover__linear__btn" href="#songs__wrap">Songs</a>
          <a class="btn btn__wrap trans__bg__btn hover__linear__btn" href="#album__wrap">Albums</a>
          <a class="btn btn__wrap trans__bg__btn hover__linear__btn" href="#podcast__wrap">Podcast</a>
-         <a class="btn btn__wrap trans__bg__btn hover__linear__btn" href="#purchase__podcast__wrap">Purchase Podcast</a>
       </div>
    </div>
    <div class="mr__top__30" id="bio__wrap">
       <div class="two__col__wrap align__item__center">
          <h2 class="f__h2">Bio</h2>
-         <a href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt="" /></i></a>
+         <a href="{{ route('artist-profile.edit') }}"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt="" /></i></a>
       </div>
       <p class="mr__top__16">{{ $profile->bio ?: 'No bio added yet.' }}</p>
    </div>
    <div class="content__three mr__top__48" id="songs__wrap">
       <div class="heading__section justify__content__space">
          <h2 class="f__h2 f__capitalize">Songs</h2>
-         <a href="#" class="view__all__btn">View all</a>
+         <a href="{{ route('artist-dashboard.songs') }}" class="view__all__btn">View all</a>
       </div>
       <div class="list__table mr__top__16">
          <table class="table">
@@ -128,9 +127,19 @@
                   </td>
                   <td>
                      <span>
+                        @if($song->approval_status === 'approved')
                         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
                            <circle cx="5" cy="5" r="5" fill="#0FD551"/>
                         </svg>
+                        @elseif($song->approval_status === 'pending')
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <circle cx="5" cy="5" r="5" fill="#FFA500"/>
+                        </svg>
+                        @else
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <circle cx="5" cy="5" r="5" fill="#D50F0F"/>
+                        </svg>
+                        @endif
                      </span>
                      {{ $song->approval_status === 'approved' ? 'Live' : ucfirst($song->approval_status ?? 'Draft') }}
                   </td>
@@ -150,18 +159,19 @@
                      {{ $song->is_public ? 'Public' : 'Private' }}
                   </td>
                   <td class="flex__data">
-                     @if($song->duration)
-                     {{ floor($song->duration / 60) }}:{{ sprintf('%02d', $song->duration % 60) }}
-                     @else
-                     -
-                     @endif
+                     {{ $song->duration ?? '00:00:00' }}
                      <div class="dropdown">
                         <button class="btn dropdown-toggle" type="button" id="dropdownSong{{ $song->id }}" data-bs-toggle="dropdown" aria-expanded="false">
                            <i class="icon__box"><img src="{{ asset('frontend/assets/images/more-dots.svg') }}" alt=""></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu" aria-labelledby="dropdownSong{{ $song->id }}">
-                           <li><a class="dropdown-item dropdown__item" href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i> Edit Song</a></li>
-                           <li><a class="dropdown-item dropdown__item" href="#"><i class="icon__box"><img src="{{ asset('frontend/assets/images/private-pink.svg') }}" alt=""></i> Make Private</a></li>
+                           <li><a class="dropdown-item dropdown__item" href="{{ route('artist-dashboard.songs.edit', $song->id) }}"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-pink.svg') }}" alt=""></i> Edit Song</a></li>
+                           <li>
+                              <a class="dropdown-item dropdown__item toggle-song-visibility" href="#" data-song-id="{{ $song->id }}" data-is-public="{{ $song->is_public ? '1' : '0' }}">
+                                 <i class="icon__box"><img src="{{ asset('frontend/assets/images/Lock--Streamline-Outlined-Material.svg') }}" alt=""></i>
+                                 {{ $song->is_public ? 'Make Private' : 'Make Public' }}
+                              </a>
+                           </li>
                         </ul>
                      </div>
                   </td>
@@ -178,7 +188,7 @@
    <div class="content__one mr__top__48" id="album__wrap">
       <div class="heading__section justify__content__space">
          <h2 class="f__h2 f__capitalize">Albums</h2>
-         <a href="#" class="view__all__btn">View all</a>
+         <a href="{{ route('artist-dashboard.albums') }}" class="view__all__btn">View all</a>
       </div>
       <div class="silder__section mr__top__20">
          <div class="slide-container slide__container swiper">
@@ -186,14 +196,30 @@
                <div class="card-wrapper swiper-wrapper">
                   @forelse($profile->albums as $album)
                   <div class="card swiper-slide slider__slide__two">
-                     <div class="slider__card__two">
+                     <div class="slider__card__two" style="position:relative;">
                         <img src="{{ $album->cover_image ?? asset('frontend/assets/images/img-1.webp') }}" alt="{{ $album->title }}"/>
-                        <a href="#"><div class="price__tag"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt=""/></i></div></a>
+                        <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px;">
+                           <a href="#" class="toggle-album-visibility" data-album-slug="{{ $album->slug }}" data-is-public="{{ $album->is_public ? '1' : '0' }}" title="{{ $album->is_public ? 'Make Private' : 'Make Public' }}">
+                              <div class="price__tag">
+                                 <i class="icon__box">
+                                    @if($album->is_public)
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.98 8.19C1.94 8.07 1.94 7.93 1.98 7.81C2.82 5.29 5.2 3.47 8 3.47C10.8 3.47 13.18 5.29 14.02 7.81C14.06 7.93 14.06 8.07 14.02 8.19C13.18 10.71 10.8 12.53 8 12.53C5.2 12.53 2.82 10.71 1.98 8.19Z" stroke="white" stroke-width="1.5"/><path d="M9.81 8C9.81 8.48 9.62 8.94 9.28 9.28C8.94 9.62 8.48 9.81 8 9.81C7.52 9.81 7.06 9.62 6.72 9.28C6.38 8.94 6.19 8.48 6.19 8C6.19 7.52 6.38 7.06 6.72 6.72C7.06 6.38 7.52 6.19 8 6.19C8.48 6.19 8.94 6.38 9.28 6.72C9.62 7.06 9.81 7.52 9.81 8Z" stroke="white" stroke-width="1.5"/></svg>
+                                    @else
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.67 14.67C3.39 14.67 3.16 14.57 2.96 14.37C2.76 14.18 2.67 13.94 2.67 13.67V6.43C2.67 6.16 2.76 5.92 2.96 5.73C3.16 5.53 3.39 5.43 3.67 5.43H4.83V3.83C4.83 2.96 5.14 2.21 5.76 1.59C6.38 0.98 7.12 0.67 8 0.67C8.88 0.67 9.62 0.98 10.24 1.59C10.86 2.21 11.17 2.96 11.17 3.83V5.43H12.33C12.61 5.43 12.84 5.53 13.04 5.73C13.23 5.92 13.33 6.16 13.33 6.43V13.67C13.33 13.94 13.23 14.18 13.04 14.37C12.84 14.57 12.61 14.67 12.33 14.67H3.67Z" fill="white"/></svg>
+                                    @endif
+                                 </i>
+                              </div>
+                           </a>
+                           <a href="{{ route('artist-dashboard.albums.edit', $album) }}">
+                              <div class="price__tag"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt=""/></i></div>
+                           </a>
+                        </div>
                      </div>
-                     <a href="#">
+                     <a href="{{ route('artist-dashboard.albums.edit', $album) }}">
                         <div class="card__footer">
                            <h3 class="f__h3__medium mr__top__12 f__capitalize">{{ $album->title }}</h3>
                            <p class="f__sml mr__top__08 f__capitalize">{{ $profile->artist_name }}</p>
+                           <span class="f__sml" style="color:{{ $album->is_public ? '#0FD551' : '#ff6b6b' }};">{{ $album->is_public ? 'Public' : 'Private' }}</span>
                         </div>
                      </a>
                   </div>
@@ -218,8 +244,8 @@
    </div>
    <div class="content__one mr__top__48" id="podcast__wrap">
       <div class="heading__section justify__content__space">
-         <p class="f__h2">Podcasts</p>
-         <a href="#" class="view__all__btn">View all</a>
+         <h2 class="f__h2">Podcasts</h2>
+         <a href="{{ route('artist-dashboard.podcasts') }}" class="view__all__btn">View all</a>
       </div>
       <div class="silder__section mr__top__20">
          <div class="slide-container slide__container swiper">
@@ -227,14 +253,30 @@
                <div class="card-wrapper swiper-wrapper">
                   @forelse($profile->podcasts as $podcast)
                   <div class="card swiper-slide slider__slide__two">
-                     <div class="slider__card__two">
+                     <div class="slider__card__two" style="position:relative;">
                         <img src="{{ $podcast->image ?? asset('frontend/assets/images/img-6.webp') }}" alt="{{ $podcast->title }}"/>
-                        <a href="#"><div class="price__tag"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt=""/></i></div></a>
+                        <div style="position:absolute;top:8px;right:8px;display:flex;gap:6px;">
+                           <a href="#" class="toggle-podcast-visibility" data-podcast-id="{{ $podcast->id }}" data-is-public="{{ $podcast->is_public ? '1' : '0' }}" title="{{ $podcast->is_public ? 'Make Private' : 'Make Public' }}">
+                              <div class="price__tag">
+                                 <i class="icon__box">
+                                    @if($podcast->is_public)
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1.98 8.19C1.94 8.07 1.94 7.93 1.98 7.81C2.82 5.29 5.2 3.47 8 3.47C10.8 3.47 13.18 5.29 14.02 7.81C14.06 7.93 14.06 8.07 14.02 8.19C13.18 10.71 10.8 12.53 8 12.53C5.2 12.53 2.82 10.71 1.98 8.19Z" stroke="white" stroke-width="1.5"/><path d="M9.81 8C9.81 8.48 9.62 8.94 9.28 9.28C8.94 9.62 8.48 9.81 8 9.81C7.52 9.81 7.06 9.62 6.72 9.28C6.38 8.94 6.19 8.48 6.19 8C6.19 7.52 6.38 7.06 6.72 6.72C7.06 6.38 7.52 6.19 8 6.19C8.48 6.19 8.94 6.38 9.28 6.72C9.62 7.06 9.81 7.52 9.81 8Z" stroke="white" stroke-width="1.5"/></svg>
+                                    @else
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.67 14.67C3.39 14.67 3.16 14.57 2.96 14.37C2.76 14.18 2.67 13.94 2.67 13.67V6.43C2.67 6.16 2.76 5.92 2.96 5.73C3.16 5.53 3.39 5.43 3.67 5.43H4.83V3.83C4.83 2.96 5.14 2.21 5.76 1.59C6.38 0.98 7.12 0.67 8 0.67C8.88 0.67 9.62 0.98 10.24 1.59C10.86 2.21 11.17 2.96 11.17 3.83V5.43H12.33C12.61 5.43 12.84 5.53 13.04 5.73C13.23 5.92 13.33 6.16 13.33 6.43V13.67C13.33 13.94 13.23 14.18 13.04 14.37C12.84 14.57 12.61 14.67 12.33 14.67H3.67Z" fill="white"/></svg>
+                                    @endif
+                                 </i>
+                              </div>
+                           </a>
+                           <a href="{{ route('artist-dashboard.podcasts.edit', $podcast) }}">
+                              <div class="price__tag"><i class="icon__box"><img src="{{ asset('frontend/assets/images/edit-white.svg') }}" alt=""/></i></div>
+                           </a>
+                        </div>
                      </div>
-                     <a href="#">
+                     <a href="{{ route('artist-dashboard.podcasts.edit', $podcast) }}">
                         <div class="card__footer">
                            <h3 class="f__h3__medium mr__top__12 f__capitalize">{{ $podcast->title }}</h3>
                            <p class="f__sml mr__top__08 f__capitalize">{{ $profile->artist_name }}</p>
+                           <span class="f__sml" style="color:{{ $podcast->is_public ? '#0FD551' : '#ff6b6b' }};">{{ $podcast->is_public ? 'Public' : 'Private' }}</span>
                         </div>
                      </a>
                   </div>
@@ -257,11 +299,115 @@
          </div>
       </div>
    </div>
-   <div class="content__one mr__top__48" id="purchase__podcast__wrap">
-      <div class="heading__section">
-         <h2 class="f__h2">Purchase Podcasts</h2>
-      </div>
-      <p class="mr__top__16">No purchased podcasts yet.</p>
-   </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+   @if(session('success'))
+      showToast(@json(session('success')), 'success');
+   @endif
+   @if(session('error'))
+      showToast(@json(session('error')), 'error');
+   @endif
+
+   // Song toggle public/private
+   document.querySelectorAll('.toggle-song-visibility').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+         e.preventDefault();
+         var songId = this.dataset.songId;
+         var isPublic = this.dataset.isPublic === '1';
+         var action = isPublic ? 'private' : 'public';
+
+         if (!confirm('Are you sure you want to make this song ' + action + '?')) return;
+
+         fetch('{{ url("artist-dashboard/songs") }}/' + songId + '/toggle-public', {
+            method: 'POST',
+            headers: {
+               'X-CSRF-TOKEN': '{{ csrf_token() }}',
+               'Accept': 'application/json',
+               'Content-Type': 'application/json'
+            }
+         })
+         .then(function(res) { return res.json(); })
+         .then(function(data) {
+            if (data.success) {
+               showToast(data.message, 'success');
+               setTimeout(function() { window.location.reload(); }, 1000);
+            } else {
+               showToast(data.message || 'Failed to toggle song visibility.', 'error');
+            }
+         })
+         .catch(function() {
+            showToast('An error occurred. Please try again.', 'error');
+         });
+      });
+   });
+
+   // Album toggle public/private
+   document.querySelectorAll('.toggle-album-visibility').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+         e.preventDefault();
+         var albumSlug = this.dataset.albumSlug;
+         var isPublic = this.dataset.isPublic === '1';
+         var action = isPublic ? 'private' : 'public';
+
+         if (!confirm('Are you sure you want to make this album ' + action + '?')) return;
+
+         fetch('{{ url("artist-dashboard/albums") }}/' + albumSlug + '/toggle-public', {
+            method: 'POST',
+            headers: {
+               'X-CSRF-TOKEN': '{{ csrf_token() }}',
+               'Accept': 'application/json',
+               'Content-Type': 'application/json'
+            }
+         })
+         .then(function(res) { return res.json(); })
+         .then(function(data) {
+            if (data.success) {
+               showToast(data.message, 'success');
+               setTimeout(function() { window.location.reload(); }, 1000);
+            } else {
+               showToast(data.message || 'Failed to toggle album visibility.', 'error');
+            }
+         })
+         .catch(function() {
+            showToast('An error occurred. Please try again.', 'error');
+         });
+      });
+   });
+
+   // Podcast toggle public/private
+   document.querySelectorAll('.toggle-podcast-visibility').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+         e.preventDefault();
+         var podcastId = this.dataset.podcastId;
+         var isPublic = this.dataset.isPublic === '1';
+         var action = isPublic ? 'private' : 'public';
+
+         if (!confirm('Are you sure you want to make this podcast ' + action + '?')) return;
+
+         fetch('{{ url("artist-dashboard/podcasts") }}/' + podcastId + '/toggle-public', {
+            method: 'POST',
+            headers: {
+               'X-CSRF-TOKEN': '{{ csrf_token() }}',
+               'Accept': 'application/json',
+               'Content-Type': 'application/json'
+            }
+         })
+         .then(function(res) { return res.json(); })
+         .then(function(data) {
+            if (data.success) {
+               showToast(data.message, 'success');
+               setTimeout(function() { window.location.reload(); }, 1000);
+            } else {
+               showToast(data.message || 'Failed to toggle podcast visibility.', 'error');
+            }
+         })
+         .catch(function() {
+            showToast('An error occurred. Please try again.', 'error');
+         });
+      });
+   });
+</script>
+@endpush

@@ -70,7 +70,7 @@
                 </div>
                 <div class="links__wrap">
                     <div class="btn__link__wrap">
-                        <a href="{{ route('artist-dashboard.upload-album.step1') }}" class="btn__wrap btn__white">
+                        <a href="{{ route('artist-dashboard.upload-album.step1') }}" class="btn__wrap">
                             <i class="icon__box">
                                 <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M5.50033 16.5002H16.5003V13.7502H18.3337V17.4169C18.3336 17.9231 17.9232 18.3336 17.417 18.3336H4.58366C4.07747 18.3336 3.66711 17.9231 3.66699 17.4169V13.7502H5.50033V16.5002ZM10.422 4.33116C10.7821 4.03751 11.3128 4.05823 11.6484 4.39383L15.7734 8.51883L14.4772 9.81508L11.917 7.25483V14.6669H10.0837V7.25483L7.52344 9.81508L6.22721 8.51883L10.3522 4.39383L10.422 4.33116Z" fill="currentColor"/>
@@ -89,7 +89,7 @@
             <h2 class="f__h2__large f__capitalize">Albums</h2>
         </div>
 
-        @if(session('success'))
+        {{-- @if(session('success'))
             <div class="alert alert-success mr__top__16">{{ session('success') }}</div>
         @endif
 
@@ -99,7 +99,7 @@
 
         @if(session('info'))
             <div class="alert alert-info mr__top__16">{{ session('info') }}</div>
-        @endif
+        @endif --}}
 
         @if($albums->isEmpty())
             <div class="empty__state mr__top__30">
@@ -127,11 +127,17 @@
                         <div class="card__footer">
                             <h3 class="mr__top__12 f__capitalize">{{ $album->title }}</h3>
                             @php
-                                $totalDuration = $album->songs->sum(fn($s) => (int)($s->duration ?? 0));
+                                $totalSeconds = $album->songs->sum(function($s) {
+                                    $dur = $s->getRawOriginal('duration') ?? '00:00:00';
+                                    if (is_numeric($dur)) return (int) $dur;
+                                    $parts = explode(':', $dur);
+                                    return count($parts) === 3 ? ((int)$parts[0] * 3600) + ((int)$parts[1] * 60) + (int)$parts[2] : 0;
+                                });
+                                $totalDuration = gmdate('H:i:s', $totalSeconds);
                             @endphp
                             <p class="mr__top__08 f__capitalize">
                                 <span>{{ $album->songs_count }} {{ Str::plural('SONG', $album->songs_count) }} </span>
-                                ({{ gmdate('H:i:s', $totalDuration) }})
+                                ({{ $totalDuration }})
                             </p>
                         </div>
                     </div>
@@ -147,3 +153,14 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    @if(session('success'))
+        showToast(@json(session('success')), 'success');
+    @endif
+    @if(session('error'))
+        showToast(@json(session('error')), 'error');
+    @endif
+</script>
+@endpush

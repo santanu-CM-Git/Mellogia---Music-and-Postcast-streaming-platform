@@ -12,11 +12,11 @@ class GenreController extends Controller
 {
     public function index(Request $request)
     {
-        // Get active genres ordered by sort_order and name, limited to 10
+        // Get active genres ordered by sort_order and name, limited to 12
         $genres = Genre::where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->limit(10)
+            ->limit(12)
             ->get();
 
         return response()->json([
@@ -79,6 +79,7 @@ class GenreController extends Controller
                         'name' => $genre->name,
                         'slug' => $genre->slug,
                         'description' => $genre->description,
+                        'image' => $genre->image,
                     ],
                     'songs' => $songs,
                     'total_songs' => $songs->count(),

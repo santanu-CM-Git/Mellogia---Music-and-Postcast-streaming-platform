@@ -81,9 +81,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
     // Genres
-    Route::get('/genres/trending', [GenreController::class, 'trendingByGenre'])->name('api.genres.trending');
-    Route::get('/genres/liked', [GenreController::class, 'likedGenres'])->name('api.genres.liked');
-    Route::post('/genres/{genre}/toggle-like', [GenreController::class, 'toggleLike'])->name('api.genres.toggle-like');
+    Route::get('/genres/trending', [\App\Http\Controllers\Api\GenreController::class, 'trendingByGenre'])->name('api.genres.trending');
+    Route::get('/genres/liked', [\App\Http\Controllers\Api\GenreController::class, 'likedGenres'])->name('api.genres.liked');
+    Route::post('/genres/{genre}/toggle-like', [\App\Http\Controllers\Api\GenreController::class, 'toggleLike'])->name('api.genres.toggle-like');
 
     // Languages
     Route::get('/languages/liked', [LanguageController::class, 'likedLanguages'])->name('api.languages.liked');
@@ -199,6 +199,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Followers route
         Route::get('/followers', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'followers'])->name('followers');
+
+        // Earnings route
+        Route::get('/earnings', [\App\Http\Controllers\Api\ArtistDashboardController::class, 'earnings'])->name('earnings');
     });
 
 

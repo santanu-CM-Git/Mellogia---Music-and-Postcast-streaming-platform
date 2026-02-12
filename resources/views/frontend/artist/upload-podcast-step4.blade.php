@@ -6,19 +6,24 @@
 <div class="body__content">
     <div class="content__six mr__top__30">
         <div class="heading__wrap">
-            <h2 class="f__h2__large">Review Your Podcast</h2>
+            <h2 class="f__h2__large">Upload New Podcast Episode</h2>
         </div>
         <div class="form__wrapper">
-            <div class="form__section form__section__wo__bg mr__top__24">
+            <div class="review__icon mr__top__40">
+                <i class="icon__box"><img src="{{ asset('frontend/assets/images/eye.svg') }}" alt="Review"/></i>
+            </div>
+            <h2 class="mr__top__16">You're there! Preview your podcast details</h2>
+            <form action="{{ route('artist-dashboard.upload-podcast.submit') }}" method="POST">
+                @csrf
 
                 @if(session('error'))
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     {{ session('error') }}
                 </div>
                 @endif
 
                 @if ($errors->any())
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     <ul style="margin: 0; padding-left: 20px;">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -27,165 +32,79 @@
                 </div>
                 @endif
 
-                <form action="{{ route('artist-dashboard.upload-podcast.submit') }}" method="POST">
-                    @csrf
-
-                    <div class="review__section">
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="podcast__cover__preview">
-                                    @if(!empty($podcastData['cover_path']))
-                                    <img src="{{ asset('storage/' . $podcastData['cover_path']) }}"
-                                         alt="Podcast Cover"
-                                         class="img-fluid rounded"
-                                         style="max-width: 100%; aspect-ratio: 1; object-fit: cover;">
-                                    @else
-                                    <div class="placeholder__cover" style="width: 100%; aspect-ratio: 1; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M9 18V5L21 3V16" stroke="white" stroke-opacity="0.3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <circle cx="6" cy="18" r="3" stroke="white" stroke-opacity="0.3" stroke-width="2"/>
-                                            <circle cx="18" cy="16" r="3" stroke="white" stroke-opacity="0.3" stroke-width="2"/>
-                                        </svg>
-                                    </div>
-                                    @endif
-                                </div>
+                <div class="form__section form__section__wo__bg mr__top__24">
+                    <div class="album__details__section">
+                        <div class="top__detail__wrap">
+                            <div class="image__box">
+                                @if(!empty($podcastData['cover_path']))
+                                    <img src="{{ asset('storage/' . $podcastData['cover_path']) }}" alt="{{ $podcastData['title'] ?? 'Podcast Cover' }}"/>
+                                @else
+                                    <img src="{{ asset('frontend/assets/images/default-song-cover.webp') }}" alt="{{ $podcastData['title'] ?? 'Podcast Cover' }}"/>
+                                @endif
                             </div>
-                            <div class="col-md-8">
-                                <div class="podcast__details">
-                                    <h3 class="podcast__title">{{ $podcastData['title'] ?? 'Untitled Podcast' }}</h3>
-                                    <p class="podcast__artist text-muted">by {{ $artistProfile->artist_name ?? 'Unknown Artist' }}</p>
-
-                                    <div class="details__grid mt-4">
-                                        <div class="detail__item">
-                                            <span class="detail__label">Category:</span>
-                                            <span class="detail__value">
-                                                {{ $category ? $category->name : 'Not specified' }}
-                                            </span>
+                            <div class="profile__detail">
+                                <div class="content__detail">
+                                    <h2 class="f__h1">{{ $podcastData['title'] ?? 'Untitled Podcast' }}</h2>
+                                    <div class="img__wrap mr__top__08">
+                                        <div class="thumb__img">
+                                            @if($artistProfile->image)
+                                                <img src="{{ $artistProfile->image }}" alt="{{ $artistProfile->artist_name }}">
+                                            @else
+                                                <img src="{{ asset('frontend/assets/images/default-artist.webp') }}" alt="{{ $artistProfile->artist_name }}">
+                                            @endif
                                         </div>
-
-                                        <div class="detail__item">
-                                            <span class="detail__label">Price:</span>
-                                            <span class="detail__value">
-                                                {{ isset($podcastData['price']) && $podcastData['price'] > 0 ? '$' . number_format($podcastData['price'], 2) : 'Free' }}
-                                            </span>
-                                        </div>
-
-                                        <div class="detail__item">
-                                            <span class="detail__label">Label:</span>
-                                            <span class="detail__value">{{ $podcastData['label'] ?? 'Independent' }}</span>
-                                        </div>
-
-                                        <div class="detail__item">
-                                            <span class="detail__label">Release Date:</span>
-                                            <span class="detail__value">
-                                                {{ isset($podcastData['release_date']) ? \Carbon\Carbon::parse($podcastData['release_date'])->format('M d, Y') : 'Today' }}
-                                            </span>
-                                        </div>
-
+                                        {{ $artistProfile->artist_name ?? 'Unknown Artist' }}
+                                    </div>
+                                    <a href="{{ route('artist-dashboard.upload-podcast.step1') }}">
+                                        <i class="icon__box"><img src="{{ asset('frontend/assets/images/edit.svg') }}" alt="Edit"></i>
+                                    </a>
+                                </div>
+                                <div class="song__detail__info mr__top__30">
+                                    <div class="item__card__wrap">
+                                        <p>Category<span>{{ $category ? $category->name : 'Not specified' }}</span></p>
+                                        <p class="mr__top__30">Release Date<span>{{ isset($podcastData['release_date']) ? \Carbon\Carbon::parse($podcastData['release_date'])->format('d-m-Y') : 'Today' }}</span></p>
+                                    </div>
+                                    <div class="item__card__wrap">
+                                        <p>Price<span>{{ isset($podcastData['price']) && $podcastData['price'] > 0 ? '$' . number_format($podcastData['price'], 2) : 'Free' }}</span></p>
+                                        <p class="mr__top__30">Visibility<span>{{ ($podcastData['is_public'] ?? true) ? 'Public' : 'Private' }}</span></p>
+                                    </div>
+                                    <div class="item__card__wrap">
+                                        <p>Label<span>{{ $podcastData['label'] ?: 'Independent' }}</span></p>
                                         @if(!empty($podcastData['release_time']))
-                                        <div class="detail__item">
-                                            <span class="detail__label">Release Time:</span>
-                                            <span class="detail__value">{{ $podcastData['release_time'] }}</span>
-                                        </div>
+                                        <p class="mr__top__30">Release Time<span>{{ $podcastData['release_time'] }}</span></p>
                                         @endif
-
-                                        <div class="detail__item">
-                                            <span class="detail__label">Visibility:</span>
-                                            <span class="detail__value">{{ ($podcastData['is_public'] ?? true) ? 'Public' : 'Private' }}</span>
-                                        </div>
-
-                                        <div class="detail__item">
-                                            <span class="detail__label">Audio File:</span>
-                                            <span class="detail__value">{{ $podcastData['audio_original_name'] ?? 'Not uploaded' }}</span>
-                                        </div>
                                     </div>
-
-                                    @if(!empty($podcastData['description']))
-                                    <div class="podcast__description mt-4">
-                                        <h5>Description</h5>
-                                        <p class="text-muted">{{ $podcastData['description'] }}</p>
-                                    </div>
-                                    @endif
                                 </div>
                             </div>
                         </div>
+
+                        @if(!empty($podcastData['description']))
+                        <div class="mr__top__24" style="border-top:1px solid rgba(255,255,255,0.12); padding-top:16px;">
+                            <p style="font-size:clamp(var(--sx-heading-font-size), 1.1vw, var(--body-copy-md)); color:var(--font-color-gray);">Description</p>
+                            <p class="mr__top__08" style="color:rgba(255,255,255,0.7); line-height:1.6;">{{ $podcastData['description'] }}</p>
+                        </div>
+                        @endif
+
+                        @if(!empty($podcastData['audio_original_name']))
+                        <div class="mr__top__24" style="border-top:1px solid rgba(255,255,255,0.12); padding-top:16px;">
+                            <p style="font-size:clamp(var(--sx-heading-font-size), 1.1vw, var(--body-copy-md)); color:var(--font-color-gray);">Video File</p>
+                            <p class="mr__top__08" style="color:var(--font-color-white);">{{ $podcastData['audio_original_name'] }}</p>
+                        </div>
+                        @endif
                     </div>
 
-                    <div class="form-group form__group mt-4">
-                        <div class="checkbox__grp">
-                            <label class="checkbox__item">
-                                <input type="checkbox"
-                                       name="final_confirmation"
-                                       value="1"
-                                       required>
-                                <span class="checkbox__custom"></span>
-                                I have reviewed all details and confirm this podcast is ready for upload.
-                            </label>
-                        </div>
+                    <div class="form-group form__group">
+                        <input type="checkbox" class="checkbox__unique @error('final_confirmation') is-invalid @enderror" name="final_confirmation" id="final_confirmation" value="1" required>
+                        <label for="final_confirmation" class="checkbox__label">I have reviewed all details and confirm this podcast is ready for upload. *</label>
                     </div>
 
                     <div class="links__wrap justify__content__end">
-                        <a href="{{ route('artist-dashboard.upload-podcast.step3') }}" class="btn__wrap trans__bg__btn mr__top__48">Previous</a>
-                        <button type="submit" class="btn__wrap submit__btn mr__top__48">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
-                                <path d="M14 10V12.6667C14 13.0203 13.8595 13.3594 13.6095 13.6095C13.3594 13.8595 13.0203 14 12.6667 14H3.33333C2.97971 14 2.64057 13.8595 2.39052 13.6095C2.14048 13.3594 2 13.0203 2 12.6667V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                <path d="M11.3337 5.33333L8.00033 2L4.66699 5.33333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                <path d="M8 2V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                            Upload Podcast
-                        </button>
+                        <a href="{{ route('artist-dashboard.upload-podcast.step3') }}" class="btn__wrap trans__bg__btn mr__top__48">Back</a>
+                        <button type="submit" class="btn__wrap submit__btn mr__top__48">Upload</button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
     </div>
 </div>
-
-<style>
-.review__section {
-   background: rgba(255,255,255,0.03);
-   border-radius: 12px;
-   padding: 24px;
-}
-
-.podcast__title {
-   font-size: 1.5rem;
-   font-weight: 600;
-   margin-bottom: 4px;
-}
-
-.podcast__artist {
-   font-size: 1rem;
-}
-
-.details__grid {
-   display: grid;
-   grid-template-columns: repeat(2, 1fr);
-   gap: 16px;
-}
-
-.detail__item {
-   display: flex;
-   flex-direction: column;
-   gap: 4px;
-}
-
-.detail__label {
-   font-size: 0.75rem;
-   color: rgba(255,255,255,0.5);
-   text-transform: uppercase;
-   letter-spacing: 0.5px;
-}
-
-.detail__value {
-   font-size: 0.95rem;
-   color: rgba(255,255,255,0.9);
-}
-
-@media (max-width: 768px) {
-   .details__grid {
-      grid-template-columns: 1fr;
-   }
-}
-</style>
 @endsection

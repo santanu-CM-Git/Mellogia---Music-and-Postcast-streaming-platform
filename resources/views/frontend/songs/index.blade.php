@@ -235,11 +235,23 @@
             });
          }
 
-         function formatDuration(seconds) {
-            if (!seconds) return '0:00';
-            const mins = Math.floor(seconds / 60);
-            const secs = Math.floor(seconds % 60);
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
+         function formatDuration(duration) {
+            if (!duration) return '0:00';
+            // Handle H:i:s string format (e.g. "00:03:45")
+            if (typeof duration === 'string' && duration.includes(':')) {
+               var parts = duration.split(':').map(Number);
+               if (parts.length === 3) {
+                  var totalMin = parts[0] * 60 + parts[1];
+                  var sec = parts[2];
+                  return (totalMin > 0 ? totalMin : parts[1]) + ':' + String(sec).padStart(2, '0');
+               } else if (parts.length === 2) {
+                  return parts[0] + ':' + String(parts[1]).padStart(2, '0');
+               }
+            }
+            // Fallback: numeric seconds
+            var dur = parseInt(duration);
+            if (isNaN(dur) || dur <= 0) return '0:00';
+            return Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0');
          }
 
          function setupEventListeners() {

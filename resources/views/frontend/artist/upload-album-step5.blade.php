@@ -33,8 +33,8 @@
                                 <h2 class="f__h1">{{ $album->title }}</h2>
                                 <div class="img__wrap mr__top__08">
                                     <div class="thumb__img">
-                                        @if($artistProfile && $artistProfile->profile_image)
-                                            <img src="{{ asset('storage/' . $artistProfile->profile_image) }}" alt="{{ $artistProfile->artist_name ?? 'Unknown Artist' }}">
+                                        @if($artistProfile && $artistProfile->image)
+                                            <img src="{{ $artistProfile->image }}" alt="{{ $artistProfile->artist_name ?? 'Unknown Artist' }}">
                                         @else
                                             <img src="{{ asset('frontend/assets/images/img-12.webp') }}" alt="Artist">
                                         @endif
@@ -51,8 +51,16 @@
                                     <p>Songs<span>{{ str_pad($album->songs->count(), 2, '0', STR_PAD_LEFT) }}</span></p>
                                 </div>
                                 <div class="item__card__wrap">
-                                    @php $totalDuration = $album->songs->sum(fn($s) => (int)($s->duration ?? 0)); @endphp
-                                    <p>Total Duration<span>{{ gmdate('i', $totalDuration) }} min {{ gmdate('s', $totalDuration) }} sec</span></p>
+                                    @php
+                                        $totalSeconds = $album->songs->sum(function($s) {
+                                            $dur = $s->getRawOriginal('duration') ?? '00:00:00';
+                                            if (is_numeric($dur)) return (int) $dur;
+                                            $parts = explode(':', $dur);
+                                            return count($parts) === 3 ? ((int)$parts[0] * 3600) + ((int)$parts[1] * 60) + (int)$parts[2] : 0;
+                                        });
+                                        $totalDuration = gmdate('H:i:s', $totalSeconds);
+                                    @endphp
+                                    <p>Total Duration<span>{{ $totalDuration }}</span></p>
                                 </div>
                                 <div class="item__card__wrap">
                                     <p>Status<span>{{ $album->is_public ? 'Public' : 'Private' }}</span></p>

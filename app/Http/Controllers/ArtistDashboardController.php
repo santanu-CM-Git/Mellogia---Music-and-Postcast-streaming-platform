@@ -8,6 +8,7 @@ use App\Models\Podcast;
 use App\Models\Song;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -35,10 +36,133 @@ class ArtistDashboardController extends Controller
         $artist->loadCount(['followers', 'podcasts']);
         $stats = $this->getArtistStats($artist);
 
+        $chartDays = (int) request('chart_days', 30);
+        if (!in_array($chartDays, [7, 30, 90])) {
+            $chartDays = 30;
+        }
+        $chartData = $this->getPerformanceChartData($artist, $chartDays);
+
+        // Return JSON for AJAX chart period requests
+        if (request()->ajax()) {
+            return response()->json($chartData);
+        }
+
         return view('frontend.artist-dashboard', [
             'profile' => $artist,
             'stats' => $stats,
+            'chartData' => $chartData,
         ]);
+    }
+
+    /**
+     * Artist Earnings Page
+     */
+    public function earnings(Request $request)
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        if (!$artist) {
+            return redirect()->route('artist.account-application')
+                ->with('error', 'You need to create an artist profile first.');
+        }
+
+        if ($artist->status !== 'approved') {
+            return redirect()->route('artist.pending-status');
+        }
+
+        $artist->loadCount(['followers', 'podcasts']);
+        $stats = $this->getArtistStats($artist);
+
+        $podcastIds = $artist->podcasts()->pluck('id');
+
+        // Earnings summary
+        $totalEarnings = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->sum('amount_paid');
+
+        $earningsThisMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->whereMonth('purchased_at', now()->month)
+            ->whereYear('purchased_at', now()->year)
+            ->sum('amount_paid');
+
+        $earningsLastMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->whereMonth('purchased_at', now()->subMonth()->month)
+            ->whereYear('purchased_at', now()->subMonth()->year)
+            ->sum('amount_paid');
+
+        $totalSales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)->count();
+
+        $salesThisMonth = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->whereMonth('purchased_at', now()->month)
+            ->whereYear('purchased_at', now()->year)
+            ->count();
+
+        // Earnings chart data (last 12 months)
+        $earningsChartData = $this->getEarningsChartData($podcastIds);
+
+        // Recent transactions (paginated)
+        $transactions = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->with(['podcast', 'user'])
+            ->latest('purchased_at')
+            ->paginate(15);
+
+        // Top selling podcasts
+        $topPodcasts = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+            ->select('podcast_id')
+            ->selectRaw('COUNT(*) as sales_count')
+            ->selectRaw('SUM(amount_paid) as total_revenue')
+            ->groupBy('podcast_id')
+            ->orderByDesc('total_revenue')
+            ->limit(10)
+            ->with('podcast')
+            ->get();
+
+        return view('frontend.artist.earnings', compact(
+            'artist',
+            'stats',
+            'totalEarnings',
+            'earningsThisMonth',
+            'earningsLastMonth',
+            'totalSales',
+            'salesThisMonth',
+            'earningsChartData',
+            'transactions',
+            'topPodcasts'
+        ));
+    }
+
+    /**
+     * Get monthly earnings chart data for the last 12 months
+     */
+    private function getEarningsChartData($podcastIds)
+    {
+        $labels = [];
+        $earnings = [];
+        $sales = [];
+
+        for ($i = 11; $i >= 0; $i--) {
+            $date = now()->subMonths($i);
+            $labels[] = $date->format('M Y');
+
+            $monthEarnings = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', $date->month)
+                ->whereYear('purchased_at', $date->year)
+                ->sum('amount_paid');
+
+            $monthSales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', $date->month)
+                ->whereYear('purchased_at', $date->year)
+                ->count();
+
+            $earnings[] = (float) $monthEarnings;
+            $sales[] = $monthSales;
+        }
+
+        return [
+            'labels' => $labels,
+            'earnings' => $earnings,
+            'sales' => $sales,
+        ];
     }
 
     // Songs Management
@@ -239,12 +363,19 @@ class ArtistDashboardController extends Controller
             abort(403, 'You can only edit your own songs.');
         }
 
-        $artist = $user->artist;
-        $albums = $artist->albums()->get();
-        $languages = \App\Models\Language::getActive();
-        $song->load('languages');
+        $artistProfile = $user->artistProfile;
+        $languages = \App\Models\Language::orderBy('name')->get();
+        $genres = \App\Models\Genre::orderBy('name')->get();
 
-        return view('artist-dashboard.songs.edit', compact('song', 'artist', 'albums', 'languages'));
+        // Decode collaborator JSON fields into arrays
+        $contributors = $song->contributors ? (is_string($song->contributors) ? json_decode($song->contributors, true) : $song->contributors) : [];
+        $songWriters = $song->song_writers ? (is_string($song->song_writers) ? json_decode($song->song_writers, true) : $song->song_writers) : [];
+        $musicians = $song->musicians ? (is_string($song->musicians) ? json_decode($song->musicians, true) : $song->musicians) : [];
+
+        return view('frontend.artist.edit-song', compact(
+            'song', 'artistProfile', 'languages', 'genres',
+            'contributors', 'songWriters', 'musicians'
+        ));
     }
 
     public function updateSong(Request $request, Song $song)
@@ -258,111 +389,83 @@ class ArtistDashboardController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'album_id' => 'nullable|exists:albums,id',
-            'file_path' => 'nullable|file|mimes:mp3,wav,ogg,mpeg|max:10240',
-            'cover_image' => 'nullable|image|max:2048',
-            'duration' => 'nullable|integer|min:0',
+            'is_explicit' => 'required|boolean',
+            'language_id' => 'required|exists:languages,id',
+            'genre_id' => 'required|exists:genres,id',
             'lyrics' => 'nullable|string|max:10000',
-            'details' => 'nullable|string|max:2000',
-            'language' => 'nullable|string|max:100',
-            'languages' => 'nullable|array',
-            'languages.*' => 'exists:languages,id',
-            'tags' => 'nullable|string|max:500',
-            'category' => 'nullable|string|max:100',
-            'is_public' => 'boolean',
+            'cover_image' => 'nullable|file',
+            'audio_file' => 'nullable|file',
+            'duration' => 'nullable',
+            'has_collaborator' => 'nullable|boolean',
+            'contributors' => 'nullable|array',
+            'contributors.*' => 'nullable|string|max:255',
+            'song_writers' => 'nullable|array',
+            'song_writers.*' => 'nullable|string|max:255',
+            'musicians' => 'nullable|array',
+            'musicians.*' => 'nullable|string|max:255',
         ]);
 
-        // Convert tags from comma-separated string to array
-        if (!empty($validated['tags'])) {
-            $validated['tags'] = array_map('trim', explode(',', $validated['tags']));
-            $validated['tags'] = array_filter($validated['tags']); // Remove empty values
-        } else {
-            $validated['tags'] = null;
-        }
+        try {
+            Log::info('SONG UPDATE - Starting update for song ID: ' . $song->id);
 
-        // Verify album belongs to artist if provided
-        if ($validated['album_id']) {
-            $album = Album::find($validated['album_id']);
-            if ($album->user_id !== $user->id) {
-                return back()->withErrors(['album_id' => 'This album does not belong to you.'])->withInput();
-            }
-        }
+            // Build the API request
+            $apiRequest = new Request();
+            $apiRequest->setUserResolver(fn() => $user);
 
-        if ($request->hasFile('file_path')) {
-            // Delete old file
-            if ($song->file_path) {
-                Storage::disk('public')->delete($song->file_path);
-            }
-            $validated['file_path'] = $request->file('file_path')->store('songs', 'public');
-        }
+            $mergeData = [
+                'title' => $validated['title'],
+                'language_id' => $validated['language_id'],
+                'genre_id' => $validated['genre_id'],
+                'is_explicit' => $validated['is_explicit'],
+                'lyrics' => $validated['lyrics'] ?? null,
+            ];
 
-        if ($request->hasFile('cover_image')) {
-            // Delete old cover
-            if ($song->cover_image) {
-                Storage::disk('public')->delete($song->cover_image);
-            }
-            $validated['cover_image'] = $request->file('cover_image')->store('song-covers', 'public');
-        }
+            // Handle collaborator fields — filter out empty values
+            $contributors = array_values(array_filter($validated['contributors'] ?? [], fn($v) => !empty(trim($v))));
+            $songWriters = array_values(array_filter($validated['song_writers'] ?? [], fn($v) => !empty(trim($v))));
+            $musicians = array_values(array_filter($validated['musicians'] ?? [], fn($v) => !empty(trim($v))));
 
-        // Check if any actual content has changed (not just is_public)
-        $newAlbumId = $validated['album_id'] ?? null;
-        $oldAlbumId = $song->album_id;
-        $newDuration = $validated['duration'] ?? 0;
+            $mergeData['contributors'] = $contributors;
+            $mergeData['song_writers'] = $songWriters;
+            $mergeData['musicians'] = $musicians;
 
-        $contentChanged = $song->title !== $validated['title'] ||
-                         $oldAlbumId != $newAlbumId ||
-                         $request->hasFile('file_path') ||
-                         $request->hasFile('cover_image') ||
-                         $song->duration != $newDuration ||
-                         ($song->lyrics ?? '') !== ($validated['lyrics'] ?? '') ||
-                         ($song->details ?? '') !== ($validated['details'] ?? '') ||
-                         ($song->language ?? '') !== ($validated['language'] ?? '') ||
-                         ($song->category ?? '') !== ($validated['category'] ?? '') ||
-                         json_encode($song->tags ?? []) !== json_encode($validated['tags'] ?? []);
+            // Handle file uploads
+            if ($request->hasFile('audio_file')) {
+                $apiRequest->files->set('song_file', $request->file('audio_file'));
 
-        $isPublic = $validated['is_public'] ?? false;
-        $wasPublic = $song->is_public;
-
-        // If content changed and song was approved, reset approval status
-        if ($contentChanged && $song->approval_status === 'approved') {
-            if ($isPublic || $wasPublic) {
-                // If making public or was public, need approval again
-                if ($user->isPrimeArtist()) {
-                    $validated['approval_status'] = 'approved';
-                } else {
-                    $validated['approval_status'] = 'pending';
+                // Convert duration (seconds from JS) to H:i:s and pass to API
+                $durationSeconds = (int) $request->input('duration', 0);
+                if ($durationSeconds > 0) {
+                    $mergeData['duration'] = gmdate('H:i:s', $durationSeconds);
+                    Log::info('SONG UPDATE - New duration: ' . $mergeData['duration']);
                 }
             }
-        }
-        // If only is_public changed and song is approved, keep it approved
-        elseif (!$contentChanged && $song->approval_status === 'approved') {
-            // Don't change approval status, just update is_public
-            unset($validated['approval_status']);
-        }
-        // If song is not approved yet, handle approval status
-        elseif ($isPublic && ($song->approval_status === 'pending' || $song->approval_status === 'rejected')) {
-            if ($user->isPrimeArtist()) {
-                $validated['approval_status'] = 'approved';
-            } else {
-                $validated['approval_status'] = 'pending';
+            if ($request->hasFile('cover_image')) {
+                $apiRequest->files->set('thumbnail', $request->file('cover_image'));
             }
-        } elseif (!$isPublic) {
-            // If making private, don't change approval status
-            unset($validated['approval_status']);
+
+            $apiRequest->merge($mergeData);
+
+            $apiController = new \App\Http\Controllers\Api\ArtistDashboardController();
+            $response = $apiController->updateSong($apiRequest, $song->id);
+            $responseData = json_decode($response->getContent(), true);
+
+            Log::info('SONG UPDATE - API Response', ['status' => $response->getStatusCode(), 'data' => $responseData]);
+
+            if ($response->getStatusCode() === 200 && ($responseData['success'] ?? false)) {
+                return redirect()->route('artist-dashboard.songs')->with('success', $responseData['message'] ?? 'Song updated successfully!');
+            }
+
+            $error = $responseData['message'] ?? 'Update failed.';
+            if (isset($responseData['errors'])) {
+                $error .= ' ' . collect($responseData['errors'])->flatten()->implode(' ');
+            }
+            return back()->with('error', $error)->withInput();
+
+        } catch (\Exception $e) {
+            Log::error('SONG UPDATE - Exception: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'Error: ' . $e->getMessage())->withInput();
         }
-
-        $song->update($validated);
-
-        // Sync languages if provided
-        if (isset($validated['languages'])) {
-            $song->languages()->sync($validated['languages']);
-        }
-
-        $message = isset($validated['approval_status']) && $validated['approval_status'] === 'approved'
-            ? 'Song updated and approved successfully!'
-            : 'Song updated successfully!';
-
-        return redirect()->route('artist-dashboard.songs')->with('success', $message);
     }
 
     public function destroySong(Song $song)
@@ -400,9 +503,11 @@ class ArtistDashboardController extends Controller
 
         // If song is already approved, just toggle public/private without changing approval
         if ($song->approval_status === 'approved') {
-            $song->update([
-                'is_public' => $isPublic,
-            ]);
+            $updateData = ['is_public' => $isPublic];
+            if (!$isPublic) {
+                $updateData['album_id'] = null; // Remove from album when making private
+            }
+            $song->update($updateData);
 
             return response()->json([
                 'success' => true,
@@ -428,9 +533,10 @@ class ArtistDashboardController extends Controller
                 ]);
             }
         } else {
-            // Making private - just update is_public, keep approval status
+            // Making private - remove from album and update is_public
             $song->update([
                 'is_public' => false,
+                'album_id' => null,
             ]);
         }
 
@@ -544,8 +650,9 @@ class ArtistDashboardController extends Controller
         // Load album with songs
         $album->load('songs');
 
-        // Get songs that can be added to this album (artist's songs not in any album, or in this album)
+        // Get songs that can be added to this album (artist's approved songs not in any album, or already in this album)
         $availableSongs = $artist->songs()
+            ->where('approval_status', 'approved')
             ->where(function($query) use ($album) {
                 $query->whereNull('album_id')
                       ->orWhere('album_id', $album->id);
@@ -640,6 +747,9 @@ class ArtistDashboardController extends Controller
             abort(403, 'You can only delete your own albums.');
         }
 
+        // Free songs from album (set album_id to null)
+        Song::where('album_id', $album->id)->update(['album_id' => null]);
+
         // Delete cover image
         if ($album->cover_image) {
             Storage::disk('public')->delete($album->cover_image);
@@ -705,6 +815,56 @@ class ArtistDashboardController extends Controller
         ]);
     }
 
+    public function unlinkSongFromAlbum(Album $album, Song $song)
+    {
+        $user = Auth::user();
+
+        if ($album->user_id !== $user->id) {
+            abort(403, 'You can only manage your own albums.');
+        }
+
+        if ($song->album_id !== $album->id) {
+            return redirect()->route('artist-dashboard.albums.edit', $album)
+                ->with('error', 'This song does not belong to this album.');
+        }
+
+        $song->album_id = null;
+        $song->save();
+
+        return redirect()->route('artist-dashboard.albums.edit', $album)
+            ->with('success', 'Song removed from album successfully!');
+    }
+
+    public function addSongToAlbum(Request $request, Album $album)
+    {
+        $user = Auth::user();
+
+        if ($album->user_id !== $user->id) {
+            abort(403, 'You can only manage your own albums.');
+        }
+
+        $request->validate([
+            'song_id' => 'required|exists:songs,id',
+        ]);
+
+        $song = Song::where('id', $request->song_id)
+            ->where('user_id', $user->id)
+            ->whereNull('album_id')
+            ->where('approval_status', 'approved')
+            ->first();
+
+        if (!$song) {
+            return redirect()->route('artist-dashboard.albums.edit', $album)
+                ->with('error', 'Song not found or not available to add.');
+        }
+
+        $song->album_id = $album->id;
+        $song->save();
+
+        return redirect()->route('artist-dashboard.albums.edit', $album)
+            ->with('success', 'Song added to album successfully!');
+    }
+
     // Podcasts Management
     public function podcasts()
     {
@@ -723,35 +883,215 @@ class ArtistDashboardController extends Controller
     }
 
     /**
+     * Edit podcast form
+     */
+    public function editPodcast(\App\Models\Podcast $podcast)
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        // Ensure podcast belongs to artist
+        if ($podcast->artist_id !== $artist->id) {
+            abort(403, 'You can only edit your own podcasts.');
+        }
+
+        $categories = \App\Models\Category::orderBy('name')->get();
+
+        return view('frontend.artist.edit-podcast', compact('podcast', 'artist', 'categories'));
+    }
+
+    /**
+     * Update podcast
+     */
+    public function updatePodcast(Request $request, \App\Models\Podcast $podcast)
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        // Ensure podcast belongs to artist
+        if ($podcast->artist_id !== $artist->id) {
+            abort(403, 'You can only edit your own podcasts.');
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category_id' => 'required|exists:categories,id',
+            'description' => 'nullable|string|max:5000',
+            'price' => 'nullable|numeric|min:0',
+            'label' => 'nullable|string|max:255',
+            'release_date' => 'nullable|date',
+            'release_time' => 'nullable',
+            'is_public' => 'nullable|boolean',
+            'video_file' => 'nullable|file|mimes:mp4,m4v,mov,webm|max:512000',
+            'cover_image' => 'nullable|image|max:5120',
+        ]);
+
+        try {
+            $updateData = [
+                'title' => $validated['title'],
+                'category_id' => $validated['category_id'],
+                'description' => $validated['description'] ?? null,
+                'price' => $validated['price'] ?? 0,
+                'label' => $validated['label'] ?? null,
+                'release_date' => $validated['release_date'] ?? null,
+                'release_time' => $validated['release_time'] ?? null,
+                'is_public' => $request->has('is_public') ? true : false,
+            ];
+
+            // Handle video file upload
+            if ($request->hasFile('video_file')) {
+                // Delete old video
+                $oldVideo = $podcast->getRawOriginal('video_file');
+                if ($oldVideo) {
+                    Storage::disk('public')->delete($oldVideo);
+                }
+                $updateData['video_file'] = $request->file('video_file')->store('podcasts/videos', 'public');
+            }
+
+            // Handle cover image upload
+            if ($request->hasFile('cover_image')) {
+                // Delete old image
+                $oldImage = $podcast->getRawOriginal('image');
+                if ($oldImage) {
+                    Storage::disk('public')->delete($oldImage);
+                }
+                $updateData['image'] = $request->file('cover_image')->store('podcasts/covers', 'public');
+            }
+
+            $podcast->update($updateData);
+
+            return redirect()->route('artist-dashboard.podcasts')
+                ->with('success', 'Podcast updated successfully!');
+
+        } catch (\Exception $e) {
+            Log::error('PODCAST UPDATE - Exception: ' . $e->getMessage());
+            return back()->with('error', 'Error updating podcast: ' . $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Toggle podcast public/private status
+     */
+    public function togglePodcastPublic(\App\Models\Podcast $podcast)
+    {
+        $user = Auth::user();
+        $artist = $user->artistProfile;
+
+        // Ensure podcast belongs to artist
+        if ($podcast->artist_id !== $artist->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You can only toggle your own podcasts.'
+            ], 403);
+        }
+
+        $isPublic = !$podcast->is_public;
+        $podcast->update(['is_public' => $isPublic]);
+
+        return response()->json([
+            'success' => true,
+            'is_public' => $podcast->is_public,
+            'message' => $isPublic ? 'Podcast is now public.' : 'Podcast is now private.'
+        ]);
+    }
+
+    /**
      * Get comprehensive artist statistics
      */
     private function getArtistStats($artist)
     {
-        $songs = $artist->songs();
-        $albums = $artist->albums();
-        $podcasts = $artist->podcasts();
+        // Use collections instead of query builders to avoid where-clause stacking
+        $songs = $artist->songs()->withCount('likedBy')->get();
+        $albums = $artist->albums()->get();
+        $podcastIds = $artist->podcasts()->pluck('id');
 
         // Paid podcast sales: count of purchases for this artist's podcasts
         $paid_podcast_sales = 0;
         if (class_exists(\App\Models\PodcastPurchase::class)) {
-            $paid_podcast_sales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcasts->pluck('id'))->count();
+            $paid_podcast_sales = \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)->count();
         }
 
+        $songsCount = $songs->count();
+        $totalPlays = $songs->sum('plays_count');
+
         return [
-            'songs_count' => $songs->count(),
+            'songs_count' => $songsCount,
             'albums_count' => $albums->count(),
-            'total_plays' => $songs->sum('plays_count'),
+            'total_plays' => $totalPlays,
             'public_songs' => $songs->where('is_public', true)->where('approval_status', 'approved')->count(),
             'pending_songs' => $songs->where('approval_status', 'pending')->count(),
             'rejected_songs' => $songs->where('approval_status', 'rejected')->count(),
             'private_songs' => $songs->where('is_public', false)->count(),
             'public_albums' => $albums->where('is_public', true)->where('approval_status', 'approved')->count(),
             'pending_albums' => $albums->where('approval_status', 'pending')->count(),
-            'total_likes' => $songs->withCount('likedBy')->get()->sum('liked_by_count'),
+            'total_likes' => $songs->sum('liked_by_count'),
             'total_followers' => $artist->followersCount(),
-            'average_plays_per_song' => $songs->count() > 0 ? round($songs->sum('plays_count') / $songs->count(), 2) : 0,
-            'earnings_this_month' => 0, // Placeholder until earnings tracking is implemented
+            'average_plays_per_song' => $songsCount > 0 ? round($totalPlays / $songsCount, 2) : 0,
+            'earnings_this_month' => \App\Models\PodcastPurchase::whereIn('podcast_id', $podcastIds)
+                ->whereMonth('purchased_at', now()->month)
+                ->whereYear('purchased_at', now()->year)
+                ->sum('amount_paid'),
             'paid_podcast_sales' => $paid_podcast_sales,
+        ];
+    }
+
+    /**
+     * Get performance chart data for the dashboard graph
+     */
+    private function getPerformanceChartData($artist, $days = 30)
+    {
+        $songIds = $artist->songs()->pluck('id');
+        $startDate = now()->subDays($days - 1)->startOfDay();
+
+        // Daily plays from song_play_history
+        $playsData = DB::table('song_play_history')
+            ->whereIn('song_id', $songIds)
+            ->where('played_at', '>=', $startDate)
+            ->selectRaw('DATE(played_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Daily likes from song_user (pivot)
+        $likesData = DB::table('song_user')
+            ->whereIn('song_id', $songIds)
+            ->where('created_at', '>=', $startDate)
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Daily new followers
+        $followersData = DB::table('artist_user')
+            ->where('artist_id', $artist->id)
+            ->where('created_at', '>=', $startDate)
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+
+        // Build labels and data arrays for each day
+        $labels = [];
+        $plays = [];
+        $likes = [];
+        $followers = [];
+
+        for ($i = 0; $i < $days; $i++) {
+            $date = now()->subDays($days - 1 - $i)->format('Y-m-d');
+            $labels[] = now()->subDays($days - 1 - $i)->format('M d');
+            $plays[] = $playsData[$date] ?? 0;
+            $likes[] = $likesData[$date] ?? 0;
+            $followers[] = $followersData[$date] ?? 0;
+        }
+
+        return [
+            'labels' => $labels,
+            'plays' => $plays,
+            'likes' => $likes,
+            'followers' => $followers,
         ];
     }
 

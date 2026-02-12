@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Category extends Model
@@ -57,5 +58,10 @@ class Category extends Model
     public static function getOptions()
     {
         return static::getActive()->pluck('name', 'name')->toArray();
+    }
+
+    public function podcasts(): HasMany
+    {
+        return $this->hasMany(Podcast::class, 'category_id');
     }
 }

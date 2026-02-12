@@ -1,7 +1,7 @@
-﻿<div class="content__one mr__top__30">
+<div class="content__one mr__top__30">
                      <div class="heading__section justify__content__space">
                         <h2 class="f__h2 f__capitalize">New Release Albums</h2>
-                        <a href="#">View all</a>
+                        <a href="{{ route('albums.index') }}" class="view__all__btn">View all</a>
                      </div>
                      <div class="silder__section mr__top__20">
                         <div class="slide-container slide__container swiper">

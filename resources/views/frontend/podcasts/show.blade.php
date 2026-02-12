@@ -134,19 +134,8 @@
             const artistSlug = artistName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
             const categoryName = podcast.category ? podcast.category.name : 'Uncategorized';
             const releaseDate = podcast.release_date ? new Date(podcast.release_date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-            const duration = podcast.duration || '0:00';
             const price = podcast.price || 0;
             const description = podcast.description || 'No description available.';
-
-            // Format duration
-            function formatDuration(seconds) {
-               if (!seconds) return '0:00';
-               const mins = Math.floor(seconds / 60);
-               const secs = seconds % 60;
-               return `${mins}:${secs.toString().padStart(2, '0')}`;
-            }
-
-            const formattedDuration = typeof duration === 'number' ? formatDuration(duration) : duration;
 
             // Icons
             const playIcon = '{{ asset("frontend/assets/images/play-btn.svg") }}';
@@ -166,7 +155,7 @@
                   <div class="content__detail">
                      <h2 class="f__h1">${podcastTitle}</h2>
                      <div class="img__wrap mr__top__08">
-                        ${formattedDuration} • <a href="/artists/${artistSlug}">${artistName}</a>
+                        <a href="/artists/${artistSlug}">${artistName}</a>
                      </div>
                      <div class="flex__data mr__top__16">${categoryName} •
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -190,10 +179,10 @@
                                  <path d="M0 0.693123V13.3071C0 13.8613 0.590005 14.2078 1.01667 13.8613L9.70508 7.55486C9.79564 7.49284 9.87004 7.40809 9.92153 7.30827C9.97303 7.20845 10 7.09672 10 6.98319C10 6.86967 9.97303 6.75794 9.92153 6.65812C9.87004 6.5583 9.79564 6.47354 9.70508 6.41153L1.01612 0.138374C0.59056 -0.207542 0 0.138958 0 0.693123Z" fill="black"/>
                               </svg>
                            </i>
-                           Play All
+                           Play
                         </a>
                         <a href="#" class="likePodcastBtn" data-podcast-id="${podcastId}" data-is-liked="${isLiked}">
-                           <i class="icon__box">
+                           <i class="ico__box">
                               <img src="${isLiked ? heartActiveIcon : heartIcon}" alt="Like">
                            </i>
                         </a>
@@ -216,7 +205,7 @@
                videoSection.innerHTML = `
                   <div class="content__detail">
                      <h2 class="f__h2 mr__bottom__24">Watch Episode</h2>
-                     <div style="position: relative; width: 100%; max-width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden;">
+                     <div class="video__wrap" style="position: relative; width: 100%; max-width: 80%; padding-bottom: 56.25%; margin:20rem 0; background: #000; border-radius: 12px; overflow: hidden;">
                         <video id="podcastVideo" controls style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" preload="metadata">
                            <source src="${videoUrl}" type="video/mp4">
                            Your browser does not support the video tag.
@@ -249,7 +238,7 @@
             // About section
             aboutSection.innerHTML = `
                <div class="content__detail">
-                  <h2 class="f__h2 mr__top__32">About this episode</h2>
+                  <h2 class="f__h2">About this episode</h2>
                   <p class="sm__body__text mr__top__16">${description}</p>
                </div>
             `;

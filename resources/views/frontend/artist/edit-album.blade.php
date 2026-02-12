@@ -9,21 +9,15 @@
             <h2 class="f__h2__large">Edit Album</h2>
         </div>
 
-        @if(session('success'))
-            <div class="alert alert-success mr__top__16">{{ session('success') }}</div>
-        @endif
-
-        @if(session('error'))
-            <div class="alert alert-danger mr__top__16">{{ session('error') }}</div>
-        @endif
+        {{-- Toast alerts handled via @push('scripts') below --}}
 
         <div class="form__wrapper">
-            <form action="{{ route('artist-dashboard.albums.update', $album) }}" method="POST" enctype="multipart/form-data">
+            <form id="albumEditForm" action="{{ route('artist-dashboard.albums.update', $album) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
                 <!-- Album Cover Section -->
-                <div class="form__section mr__top__24">
+                <div class="form__section form__section__wo__bg mr__top__24">
                     <h3 class="section__title">Album Cover</h3>
                     <div class="form-group form__group upload__group mr__top__16">
                         <div class="upload__wrapper">
@@ -45,7 +39,7 @@
                                        accept="image/jpeg,image/png,image/webp"
                                        hidden>
                                 <label for="coverUpload" class="upload__label">
-                                    <i class="upload__icon">
+                                    <i class="upload__icon mr__top__20">
                                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <path d="M2 6V10C2 10.2652 2.10536 10.5196 2.29289 10.7071C2.48043 10.8946 2.73478 11 3 11H9C9.26522 11 9.51957 10.8946 9.70711 10.7071C9.89464 10.5196 10 10.2652 10 10V6" stroke="white" stroke-linecap="round" stroke-linejoin="round"/>
                                             <path d="M8 3L6 1L4 3" stroke="white" stroke-linecap="round" stroke-linejoin="round"/>
@@ -177,10 +171,12 @@
                                     </span>
                                 @endif
                             </div>
-                            <p class="text-muted small mt-1">Note: Changes to public albums require re-approval.</p>
+                            <p class="text-muted small mr__top__20">Note: Changes to public albums require re-approval.</p>
                         </div>
                     @endif
                 </div>
+
+            </form>
 
                 <!-- Songs in Album Section -->
                 <div class="form__section mr__top__24">
@@ -199,6 +195,7 @@
                                         <th>TITLE</th>
                                         <th>Duration</th>
                                         <th>STATUS</th>
+                                        <th>ACTION</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -219,7 +216,7 @@
                                             </div>
                                             <span>{{ $song->title }}</span>
                                         </td>
-                                        <td>{{ gmdate('i:s', (int)($song->duration ?? 0)) }}</td>
+                                        <td>{{ $song->duration ?? '00:00:00' }}</td>
                                         <td>
                                             @if($song->is_public && $song->approval_status === 'approved')
                                                 <span>
@@ -244,6 +241,18 @@
                                                 Private
                                             @endif
                                         </td>
+                                        <td>
+                                            <form action="{{ route('artist-dashboard.albums.unlink-song', ['album' => $album->id, 'song' => $song->id]) }}" method="POST" onsubmit="return confirm('Remove this song from the album?');" style="display:inline;">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn__wrap btn__sm btn__danger" title="Remove from album" style="padding: 4px 12px; font-size: 12px;">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; margin-right: 4px;">
+                                                        <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                    </svg>
+                                                    Unlink
+                                                </button>
+                                            </form>
+                                        </td>
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -252,12 +261,49 @@
                     @endif
 
                     @php
-                        $totalDuration = $album->songs->sum(fn($s) => (int)($s->duration ?? 0));
+                        $totalSeconds = $album->songs->sum(function($s) {
+                            $dur = $s->getRawOriginal('duration') ?? '00:00:00';
+                            if (is_numeric($dur)) return (int) $dur;
+                            $parts = explode(':', $dur);
+                            return count($parts) === 3 ? ((int)$parts[0] * 3600) + ((int)$parts[1] * 60) + (int)$parts[2] : 0;
+                        });
+                        $totalDuration = gmdate('H:i:s', $totalSeconds);
                     @endphp
                     <div class="album__stats mr__top__16">
                         <p><strong>Total Songs:</strong> {{ $album->songs->count() }}</p>
-                        <p><strong>Total Duration:</strong> {{ gmdate('H:i:s', $totalDuration) }}</p>
+                        <p><strong>Total Duration:</strong> {{ $totalDuration }}</p>
                     </div>
+
+                    {{-- Add Song to Album --}}
+                    @php
+                        $unlinkedSongs = $availableSongs->whereNull('album_id');
+                    @endphp
+                    @if($unlinkedSongs->count() > 0)
+                        <div class="add__song__section mr__top__24">
+                            <h4 class="section__subtitle">Add Song to Album</h4>
+                            <form action="{{ route('artist-dashboard.albums.add-song', $album) }}" method="POST" class="add__song__form mr__top__12">
+                                @csrf
+                                <div class="add__song__row">
+                                    <div class="input-group input__group add__song__select__wrap">
+                                        <select name="song_id" class="form-control form__control" required>
+                                            <option value="">-- Select a song --</option>
+                                            @foreach($unlinkedSongs as $availSong)
+                                                <option value="{{ $availSong->id }}">{{ $availSong->title }} ({{ $availSong->duration ?? '00:00:00' }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn__wrap submit__btn add__song__btn">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; margin-right: 4px;">
+                                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        Add Song
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    @else
+                        <p class="text-muted mr__top__16" style="font-size: 13px;">No more approved songs available to add. Upload new songs first.</p>
+                    @endif
                 </div>
 
                 <!-- Action Buttons -->
@@ -267,10 +313,9 @@
                         <button type="button" class="btn__wrap btn__danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
                             Delete Album
                         </button>
-                        <button type="submit" class="btn__wrap submit__btn">Save Changes</button>
+                        <button type="submit" form="albumEditForm" class="btn__wrap submit__btn">Save Changes</button>
                     </div>
                 </div>
-            </form>
         </div>
     </div>
 </div>
@@ -400,5 +445,52 @@ document.addEventListener('DOMContentLoaded', function() {
     font-weight: 600;
     color: #fff;
 }
+
+.section__subtitle {
+    font-size: 15px;
+    font-weight: 500;
+    color: #e0e0e0;
+}
+
+.add__song__form {
+    width: 100%;
+}
+
+.add__song__row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.add__song__select__wrap {
+    flex: 1;
+}
+
+.add__song__btn {
+    white-space: nowrap;
+    padding: 10px 20px !important;
+}
+
+@media (max-width: 576px) {
+    .add__song__row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .add__song__btn {
+        width: 100%;
+        text-align: center;
+    }
+}
 </style>
+@endpush
+
+@push('scripts')
+<script>
+    @if(session('success'))
+        showToast(@json(session('success')), 'success');
+    @endif
+    @if(session('error'))
+        showToast(@json(session('error')), 'error');
+    @endif
+</script>
 @endpush

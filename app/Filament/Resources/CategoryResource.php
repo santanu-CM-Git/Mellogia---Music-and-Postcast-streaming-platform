@@ -22,7 +22,12 @@ class CategoryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Music Management';
+        return 'Master';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 3;
     }
 
     public static function getNavigationLabel(): string
@@ -49,7 +54,7 @@ class CategoryResource extends Resource
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function (Forms\Set $set, $state) {
+                    ->afterStateUpdated(function (\Filament\Schemas\Components\Utilities\Set $set, $state) {
                         $set('slug', \Illuminate\Support\Str::slug($state));
                     }),
                 Forms\Components\TextInput::make('slug')
@@ -87,6 +92,10 @@ class CategoryResource extends Resource
                 Tables\Columns\TextColumn::make('description')
                     ->limit(50)
                     ->toggleable(),
+                Tables\Columns\TextColumn::make('podcasts_count')
+                    ->label('Podcasts')
+                    ->counts('podcasts')
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean()
@@ -105,7 +114,8 @@ class CategoryResource extends Resource
             ])
             ->actions([
                 Actions\EditAction::make(),
-                Actions\DeleteAction::make(),
+                Actions\DeleteAction::make()
+                    ->hidden(fn ($record) => $record->podcasts()->count() > 0),
             ])
             ->bulkActions([
                 Actions\DeleteBulkAction::make(),

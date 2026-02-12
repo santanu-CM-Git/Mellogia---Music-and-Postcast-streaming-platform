@@ -81,7 +81,7 @@
 
                     <div class="form-group form__group mr__top__24">
                         <label for="release_date">Release Date (Optional)</label>
-                        <div class="input-group input__group">
+                        <div class="input-group input__group date__time__input__group">
                             <input class="form-control form__control"
                                    type="date"
                                    name="release_date"

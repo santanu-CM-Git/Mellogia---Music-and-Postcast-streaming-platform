@@ -11,11 +11,11 @@ class LanguageController extends Controller
 {
     public function index(Request $request)
     {
-        // Get active languages ordered by sort_order and name, limited to 10
+        // Get active languages ordered by sort_order and name, limited to 12
         $languages = Language::where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->limit(10)
+            ->limit(12)
             ->get();
 
         return response()->json([

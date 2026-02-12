@@ -39,23 +39,39 @@
                <li><a class="dropdown-item dropdown__item" href="#!">Logout</a></li>
             </ul>
             </li> -->
-            <div class="responsive__btn">
-                <div class="container-fluid container__fluid">
-                   <form>
-                      <div class="input-group input__group">
-                         <button class="btn search__btn" id="btn__navbar__search" type="button">
-                            <i class="fas fa-search">
-                               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                  <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="#B3B3B3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-                               </svg>
-                            </i>
-                         </button>
-                         <input class="form-control form__control" type="text" placeholder="What do you want to play?" aria-label="What do you want to play?" aria-describedby="btn__navbar__search" />
-                      </div>
-                   </form>
-                </div>
-             </div>
+            <!-- <div class="responsive__btn">
+               <div class="container-fluid container__fluid">
+                  <form>
+                     <div class="input-group input__group">
+                        <button class="btn search__btn" id="btn__navbar__search" type="button">
+                           <i class="fas fa-search">
+                              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                 <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="#B3B3B3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                              </svg>
+                           </i>
+                        </button>
+                        <input class="form-control form__control" type="text" placeholder="What do you want to play?" aria-label="What do you want to play?" aria-describedby="btn__navbar__search" />
+                     </div>
+                  </form>
+               </div>
+            </div> -->
       </ul>
+   </div>
+   <div class="responsive__btn">
+      <div class="container-fluid container__fluid">
+         <form>
+            <div class="input-group input__group">
+               <button class="btn search__btn" id="btn__navbar__search" type="button">
+                  <i class="fas fa-search">
+                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.5 17.5L13.875 13.875M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="#B3B3B3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+                     </svg>
+                  </i>
+               </button>
+               <input class="form-control form__control" type="text" placeholder="What do you want to play?" aria-label="What do you want to play?" aria-describedby="btn__navbar__search" />
+            </div>
+         </form>
+      </div>
    </div>
 </nav>
 <script>

@@ -33,6 +33,7 @@ Route::get('/songs/liked', [SongController::class, 'liked'])->name('songs.liked'
 Route::get('/songs/{song}/shared', [FrontendPlaylistController::class, 'sharedSong'])->name('songs.shared');
 Route::get('/songs/{id}/{slug?}', [SongController::class, 'show'])->name('songs.show');
 Route::get('/podcasts', [PodcastController::class, 'index'])->name('podcasts.index');
+Route::get('/podcasts/liked', [PodcastController::class, 'liked'])->name('podcasts.liked');
 Route::get('/podcasts/{id}', [PodcastController::class, 'show'])->name('podcasts.show');
 Route::get('/playlists/public/{playlist}', [PlaylistController::class, 'show'])->name('playlists.public-show');
 
@@ -105,6 +106,13 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/artist-profile/create', [ArtistProfileController::class, 'create'])->name('artist-profile.create');
     Route::post('/artist-profile', [ArtistProfileController::class, 'store'])->name('artist-profile.store');
     Route::get('/artist-profile', [ArtistProfileController::class, 'show'])->name('artist-profile.show');
+    Route::get('/artist-profile/edit', [ArtistProfileController::class, 'edit'])->name('artist-profile.edit');
+    Route::put('/artist-profile', [ArtistProfileController::class, 'update'])->name('artist-profile.update');
+
+    // User profile routes
+    Route::get('/my-profile', [\App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
+    Route::get('/my-profile/edit', [\App\Http\Controllers\UserProfileController::class, 'edit'])->name('my-profile.edit');
+    Route::put('/my-profile', [\App\Http\Controllers\UserProfileController::class, 'update'])->name('my-profile.update');
 
     // Playlist management routes
     Route::get('/my-playlists', [FrontendPlaylistController::class, 'myPlaylists'])->name('playlists.my');
@@ -150,6 +158,8 @@ Route::middleware(['auth', 'artist'])->group(function () {
         Route::put('/albums/{album}', [ArtistDashboardController::class, 'updateAlbum'])->name('albums.update');
         Route::post('/albums/{album}/toggle-public', [ArtistDashboardController::class, 'toggleAlbumPublic'])->name('albums.toggle-public');
         Route::delete('/albums/{album}', [ArtistDashboardController::class, 'destroyAlbum'])->name('albums.destroy');
+        Route::delete('/albums/{album}/songs/{song}/unlink', [ArtistDashboardController::class, 'unlinkSongFromAlbum'])->name('albums.unlink-song');
+        Route::post('/albums/{album}/songs/add', [ArtistDashboardController::class, 'addSongToAlbum'])->name('albums.add-song');
 
         // Multi-step Song Upload routes
         Route::get('/upload-song', [SongUploadController::class, 'step1'])->name('upload-song.step1');
@@ -185,8 +195,14 @@ Route::middleware(['auth', 'artist'])->group(function () {
         Route::get('/upload-podcast/step5/{podcast}', [PodcastUploadController::class, 'step5'])->name('upload-podcast.step5');
         Route::get('/upload-podcast/cancel', [PodcastUploadController::class, 'cancelUpload'])->name('upload-podcast.cancel');
 
-        // Podcasts list route
+        // Podcasts routes
         Route::get('/podcasts', [ArtistDashboardController::class, 'podcasts'])->name('podcasts');
+        Route::get('/podcasts/{podcast}/edit', [ArtistDashboardController::class, 'editPodcast'])->name('podcasts.edit');
+        Route::put('/podcasts/{podcast}', [ArtistDashboardController::class, 'updatePodcast'])->name('podcasts.update');
+        Route::post('/podcasts/{podcast}/toggle-public', [ArtistDashboardController::class, 'togglePodcastPublic'])->name('podcasts.toggle-public');
+
+        // Earnings
+        Route::get('/earnings', [ArtistDashboardController::class, 'earnings'])->name('earnings');
     });
 });
 

@@ -60,7 +60,7 @@ use Illuminate\Support\Facades\Storage;
                      class="w-12 h-12 rounded object-cover">
                 <div class="flex-1">
                     <h3 class="font-medium">{{ $song->title }}</h3>
-                    <p class="text-sm text-gray-400">{{ gmdate('i:s', $song->duration) }}</p>
+                    <p class="text-sm text-gray-400">{{ $song->duration ?? '00:00:00' }}</p>
                 </div>
                 <span class="text-sm text-gray-400">{{ $song->plays_count }} plays</span>
                 @auth

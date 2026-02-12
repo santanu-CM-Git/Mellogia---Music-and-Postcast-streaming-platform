@@ -128,7 +128,7 @@
       </div>
    </div>
 
-   <div class="content__one mr__top__30">
+   <div class="content__one">
       <div class="heading__wrap">
          <h2 class="f__h3 f__capitalize">Billing History</h2>
       </div>
@@ -172,7 +172,7 @@
                   </tr>
                   @empty
                   <tr>
-                     <td colspan="5" class="text-center" style="padding: 2rem; color: #999;">No billing history yet.</td>
+                     <td colspan="5" class="text-center" style="padding: 20rem; color: #999;">No billing history yet.</td>
                   </tr>
                   @endforelse
                </tbody>

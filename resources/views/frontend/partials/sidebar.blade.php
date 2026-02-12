@@ -83,6 +83,19 @@
                   </a>
                </li>
                <div class="sidenav__menu__heading mr__top__08">YOUR LIBRARY</div>
+               @auth
+               <li>
+                  <a class="nav-link nav__link" href="{{ route('my-profile.show') }}">
+                     <i class="nav__link__icon">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <path d="M6 4.5C6 5.29565 6.31607 6.05871 6.87868 6.62132C7.44129 7.18393 8.20435 7.5 9 7.5C9.79565 7.5 10.5587 7.18393 11.1213 6.62132C11.6839 6.05871 12 5.29565 12 4.5C12 3.70435 11.6839 2.94129 11.1213 2.37868C10.5587 1.81607 9.79565 1.5 9 1.5C8.20435 1.5 7.44129 1.81607 6.87868 2.37868C6.31607 2.94129 6 3.70435 6 4.5Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+                           <path d="M15 13.125C15 14.989 15 16.5 9 16.5C3 16.5 3 14.989 3 13.125C3 11.261 5.68629 9.75 9 9.75C12.3137 9.75 15 11.261 15 13.125Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+                        </svg>
+                     </i>
+                     My Profile
+                  </a>
+               </li>
+               @endauth
                <li>
                   <a class="nav-link nav__link" href="{{ route('songs.liked') }}">
                      <i class="nav__link__icon">
@@ -110,6 +123,19 @@
                         </svg>
                      </i>
                      Liked Albums
+                  </a>
+               </li>
+               <li>
+                  <a class="nav-link nav__link" href="{{ route('podcasts.liked') }}">
+                     <i class="nav__link__icon">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                           <path d="M4.5 6C4.5 3.51472 6.51472 1.5 9 1.5C11.4853 1.5 13.5 3.51472 13.5 6V9.75C13.5 12.2353 11.4853 14.25 9 14.25C6.51472 14.25 4.5 12.2353 4.5 9.75V6Z" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/>
+                           <path d="M7.5 4.875C7.5 4.875 7.85452 4.5 9 4.5C10.1455 4.5 10.5 4.875 10.5 4.875" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+                           <path d="M7.5 7.125C7.5 7.125 7.85452 6.75 9 6.75C10.1455 6.75 10.5 7.125 10.5 7.125" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+                           <path d="M15.75 8.25V9.75C15.75 13.478 12.728 16.5 9 16.5C5.27208 16.5 2.25 13.478 2.25 9.75V8.25" stroke="white" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                     </i>
+                     Liked Podcasts
                   </a>
                </li>
                <li>

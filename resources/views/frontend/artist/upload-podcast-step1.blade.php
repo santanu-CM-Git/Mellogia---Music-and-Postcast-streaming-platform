@@ -8,17 +8,20 @@
         <div class="heading__wrap">
             <h2 class="f__h2__large">Upload New Podcast Episode</h2>
         </div>
+
+        @include('frontend.partials.upload-type-tabs')
+
         <div class="form__wrapper">
             <div class="form__section form__section__wo__bg mr__top__24">
 
                 @if(session('error'))
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     {{ session('error') }}
                 </div>
                 @endif
 
                 @if ($errors->any())
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     <ul style="margin: 0; padding-left: 20px;">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -29,23 +32,6 @@
 
                 <form action="{{ route('artist-dashboard.upload-podcast.store-step1') }}" method="POST" enctype="multipart/form-data">
                     @csrf
-
-                    <div class="form-group form__group">
-                        <div class="radio__grp">
-                            <label class="radio__item">
-                                <input type="radio" name="type" disabled>
-                                <span class="radio__custom"></span>Album
-                            </label>
-                            <label class="radio__item">
-                                <input type="radio" name="type" disabled>
-                                <span class="radio__custom"></span>Song
-                            </label>
-                            <label class="radio__item">
-                                <input type="radio" name="type" checked>
-                                <span class="radio__custom"></span>Podcast
-                            </label>
-                        </div>
-                    </div>
 
                     <div class="form-group form__group">
                         <label for="podcast__title">Podcast Title *</label>
@@ -95,15 +81,15 @@
 
                     <div class="form-group form__group upload__group">
                         <div class="upload__box__wrap">
-                            <label>Upload Your Audio File <span>(wav, Mp3, m4A, flac)</span> *</label>
+                            <label>Upload Your Video File <span>(Mp4, M4V, MOV, WEBM)</span> *</label>
                             <div class="upload__box @error('audio_file') border-danger @enderror">
                                 <input type="file"
-                                       id="audio_file"
+                                       id="video_file"
                                        name="audio_file"
-                                       accept=".mp3,.wav,.m4a,.flac,.mp4,.avi,.mov,.webm"
+                                       accept=".mp4,.m4v,.mov,.webm"
                                        {{ empty($podcastData['audio_path']) ? 'required' : '' }}
                                        hidden>
-                                <label for="audio_file" class="upload__label">
+                                <label for="video_file" class="upload__label">
                                     <i class="upload__icon">
                                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <path d="M2 6V10C2 10.2652 2.10536 10.5196 2.29289 10.7071C2.48043 10.8946 2.73478 11 3 11H9C9.26522 11 9.51957 10.8946 9.70711 10.7071C9.89464 10.5196 10 10.2652 10 10V6" stroke="white" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -115,10 +101,10 @@
                                         @if(!empty($podcastData['audio_original_name']))
                                             {{ $podcastData['audio_original_name'] }}
                                         @else
-                                            Select an mp3 file
+                                            Select a video file
                                         @endif
                                     </span>
-                                    <p>Or drag audio file here to upload</p>
+                                    {{-- <p>Or drag video file here to upload</p> --}}
                                 </label>
                             </div>
                             @if(!empty($podcastData['audio_path']))
@@ -152,8 +138,8 @@
 
 @push('scripts')
 <script>
-document.getElementById('audio_file').addEventListener('change', function(e) {
-    var fileName = e.target.files[0] ? e.target.files[0].name : 'Select an mp3 file';
+document.getElementById('video_file').addEventListener('change', function(e) {
+    var fileName = e.target.files[0] ? e.target.files[0].name : 'Select a video file';
     document.getElementById('audio_file_name').textContent = fileName;
 });
 </script>

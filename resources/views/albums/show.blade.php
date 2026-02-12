@@ -119,10 +119,47 @@
 
                   const albumTitle = album.title || 'Unknown Album';
                   const artistName = album.artist ? (album.artist.artist_name || album.artist.name || 'Unknown Artist') : 'Unknown Artist';
+                  const artistId = album.artist ? album.artist.id : null;
+                  const artistSlug = artistId ? (album.artist.artist_name ? album.artist.artist_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : artistId) : null;
+                  const artistProfileUrl = artistSlug ? '/artists/' + artistSlug : null;
                   const songsCount = statistics.total_songs || songs.length || 0;
 
+                  // Parse H:i:s or numeric duration to seconds
+                  function parseDurationToSeconds(d) {
+                     if (!d) return 0;
+                     if (typeof d === 'string' && d.includes(':')) {
+                        var p = d.split(':').map(Number);
+                        if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+                        if (p.length === 2) return p[0] * 60 + p[1];
+                     }
+                     var n = parseInt(d);
+                     return isNaN(n) ? 0 : n;
+                  }
+
+                  // Format duration for individual songs (M:SS or H:MM:SS)
+                  function formatSongDuration(d) {
+                     if (!d) return '0:00';
+                     if (typeof d === 'string' && d.includes(':')) {
+                        var p = d.split(':').map(Number);
+                        if (p.length === 3) {
+                           var totalMin = p[0] * 60 + p[1];
+                           return (totalMin > 0 ? totalMin : p[1]) + ':' + String(p[2]).padStart(2, '0');
+                        }
+                        if (p.length === 2) return p[0] + ':' + String(p[1]).padStart(2, '0');
+                     }
+                     var n = parseInt(d);
+                     if (isNaN(n) || n <= 0) return '0:00';
+                     return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+                  }
+
                   // Calculate total duration
-                  const totalDurationSeconds = statistics.total_duration || songs.reduce((sum, song) => sum + (song.duration || 0), 0);
+                  var totalDurationStat = statistics.total_duration || null;
+                  var totalDurationSeconds = 0;
+                  if (totalDurationStat) {
+                     totalDurationSeconds = parseDurationToSeconds(totalDurationStat);
+                  } else {
+                     totalDurationSeconds = songs.reduce(function(sum, song) { return sum + parseDurationToSeconds(song.duration); }, 0);
+                  }
                   const hours = Math.floor(totalDurationSeconds / 3600);
                   const minutes = Math.floor((totalDurationSeconds % 3600) / 60);
                   const seconds = totalDurationSeconds % 60;
@@ -165,8 +202,9 @@
                      <div class="profile__detail">
                         <div class="content__detail">
                            <h2 class="f__h1">${albumTitle}</h2>
-                           <p class="mr__top__08">${artistName}</p>
+                           <p class="mr__top__08">${artistProfileUrl ? '<a href="' + artistProfileUrl + '" style="color:#c471ed; text-decoration:none;">' + artistName + '</a>' : artistName}</p>
                            <h4 class="mr__top__16"><span>${songsCount} SONGS</span> (${durationText})</h4>
+                           ${album.description ? '<p class="mr__top__08" style="color:#b3b3b3; font-size:14px; line-height:1.5; max-width:600px;">' + album.description + '</p>' : ''}
                         </div>
                         <div class="profile__links mr__top__56">
                            <div class="links__wrap">
@@ -281,10 +319,11 @@
                            : fallbackImage;
                         const songTitle = song.title || 'Unknown Title';
                         const songArtist = song.artist ? (song.artist.artist_name || song.artist.name || 'Unknown Artist') : 'Unknown Artist';
+                        const songArtistId = song.artist ? song.artist.id : null;
+                        const songArtistSlug = songArtistId ? (song.artist.artist_name ? song.artist.artist_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : songArtistId) : null;
+                        const songArtistUrl = songArtistSlug ? '/artists/' + songArtistSlug : null;
                         const songAlbum = song.album ? song.album.title : albumTitle;
-                        const songDuration = song.duration
-                           ? `${Math.floor(song.duration / 60)}:${String(song.duration % 60).padStart(2, '0')}`
-                           : '0:00';
+                        const songDuration = formatSongDuration(song.duration);
                         const songId = song.id;
                         const isSongLiked = song.is_liked || false;
 
@@ -302,7 +341,7 @@
                                  </div>
                                  <a href="/songs/${songId}/${songTitle.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}" class="song-title-link">${songTitle}</a>
                               </td>
-                              <td>${songArtist}</td>
+                              <td>${songArtistUrl ? '<a href="' + songArtistUrl + '" style="color:#c471ed; text-decoration:none;">' + songArtist + '</a>' : songArtist}</td>
                               <td>${songAlbum}</td>
                               <td class="flex__data">
                                  <span class="song-duration-cell" data-song-id="${songId}">${songDuration}</span>
@@ -694,7 +733,7 @@
                                  // Copy to clipboard
                                  if (navigator.clipboard && navigator.clipboard.writeText) {
                                     navigator.clipboard.writeText(shareUrl).then(() => {
-                                       alert('Share link copied to clipboard!');
+                                       showToast('Share link copied to clipboard!', 'success');
                                     }).catch(() => {
                                        // Fallback if clipboard API fails
                                        copyToClipboardFallback(shareUrl);
@@ -709,7 +748,7 @@
                            })
                            .catch(error => {
                               console.error('Error sharing album:', error);
-                              alert(error.message || 'An error occurred. Please try again.');
+                              showToast(error.message || 'An error occurred. Please try again.', 'error');
                            })
                            .finally(() => {
                               // Re-enable button
@@ -731,7 +770,7 @@
                         textArea.select();
                         try {
                            document.execCommand('copy');
-                           alert('Share link copied to clipboard!');
+                           showToast('Share link copied to clipboard!', 'success');
                         } catch (err) {
                            console.error('Failed to copy:', err);
                            // Show share URL in a prompt if copy fails
@@ -753,4 +792,18 @@
          }
       })();
    </script>
+
+   @push('scripts')
+   <script>
+      // Override layout's showToast with pure inline-style version (runs AFTER layout script)
+      function showToast(message, type) {
+         var bg = (type === 'error') ? '#ef4444' : (type === 'warning') ? '#f59e0b' : (type === 'info') ? '#3b82f6' : '#10b981';
+         var el = document.createElement('div');
+         el.innerHTML = '<span style="flex:1;">' + message + '</span><span style="cursor:pointer;opacity:0.7;margin-left:12px;" onclick="this.parentElement.remove()">&times;</span>';
+         el.style.cssText = 'position:fixed;top:20px;right:20px;z-index:999999;background:' + bg + ';color:#fff;padding:16px 20px;border-radius:8px;font-size:14px;display:flex;align-items:center;min-width:300px;max-width:400px;box-shadow:0 4px 12px rgba(0,0,0,0.3);opacity:1;transition:opacity 0.3s;';
+         document.body.appendChild(el);
+         setTimeout(function() { el.style.opacity = '0'; setTimeout(function() { el.remove(); }, 300); }, 3000);
+      }
+   </script>
+   @endpush
 @endsection

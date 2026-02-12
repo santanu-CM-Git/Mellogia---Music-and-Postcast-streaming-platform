@@ -472,10 +472,16 @@ class AlbumController extends Controller
             $album->songs_count = $album->songs->count();
 
             // Get statistics
+            $totalSeconds = $album->songs->sum(function ($song) {
+                $dur = $song->getRawOriginal('duration') ?? '00:00:00';
+                if (is_numeric($dur)) return (int) $dur;
+                $parts = explode(':', $dur);
+                return count($parts) === 3 ? ((int)$parts[0] * 3600) + ((int)$parts[1] * 60) + (int)$parts[2] : 0;
+            });
             $stats = [
                 'total_songs' => $album->songs->count(),
                 'total_likes' => $album->likesCount(),
-                'total_duration' => $album->songs->sum('duration'), // Total duration in seconds
+                'total_duration' => gmdate('H:i:s', $totalSeconds),
             ];
 
             return response()->json([

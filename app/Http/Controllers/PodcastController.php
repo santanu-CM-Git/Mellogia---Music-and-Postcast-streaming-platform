@@ -22,6 +22,11 @@ class PodcastController extends Controller
         return view('frontend.podcasts.index');
     }
 
+    public function liked()
+    {
+        return view('frontend.podcasts.liked');
+    }
+
     public function show(Request $request, $id)
     {
         // Check if this is a frontend request

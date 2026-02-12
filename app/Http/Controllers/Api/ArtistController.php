@@ -60,7 +60,7 @@ class ArtistController extends Controller
         $query->orderByRaw('(SELECT COUNT(*) FROM artist_user WHERE artist_user.artist_id = artist_profiles.id) DESC')
               ->orderBy('created_at', 'desc'); // Secondary sort for consistency
 
-        $artists = $query->limit(10)->get();
+        $artists = $query->limit(12)->get();
 
         // Get authenticated user (works on public routes if token is provided)
         $user = auth('sanctum')->user();

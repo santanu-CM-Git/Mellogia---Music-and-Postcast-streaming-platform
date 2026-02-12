@@ -22,7 +22,12 @@ class LanguageResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Music Management';
+        return 'Master';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 2;
     }
 
     public static function getNavigationLabel(): string
@@ -97,6 +102,10 @@ class LanguageResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->toggleable(),
+                Tables\Columns\TextColumn::make('songs_count')
+                    ->label('Songs')
+                    ->counts('linkedSongs')
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Active')
                     ->boolean()
@@ -123,7 +132,8 @@ class LanguageResource extends Resource
             ])
             ->actions([
                 Actions\EditAction::make(),
-                Actions\DeleteAction::make(),
+                Actions\DeleteAction::make()
+                    ->hidden(fn ($record) => \App\Models\Song::where('language_id', $record->id)->exists()),
             ])
             ->bulkActions([
                 Actions\DeleteBulkAction::make(),

@@ -122,6 +122,29 @@ var swiper = new Swiper(".slick__swiper", {
     nextEl: ".swiper-button-next",
     prevEl: ".swiper-button-prev",
   },
+  breakpoints: {
+    0: {
+      slidesPerView: 1,
+      spaceBetween: 20,
+    },
+    480: {
+      slidesPerView: 2,
+    },
+    768: {
+      slidesPerView:3,
+    },
+    1024: {
+      slidesPerView: 4,
+    },
+    1366: {
+      slidesPerView:5,
+      spaceBetween: 25,
+    },
+    1525: {
+      slidesPerView:8,
+      spaceBetween: 30,
+    },
+  },
 });
 
 var swiper = new Swiper(".slide__content__two", {

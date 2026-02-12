@@ -12,13 +12,13 @@
             <div class="form__section form__section__wo__bg mr__top__24">
 
                 @if(session('error'))
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     {{ session('error') }}
                 </div>
                 @endif
 
                 @if ($errors->any())
-                <div class="alert alert-danger mr__btm__20">
+                <div>
                     <ul style="margin: 0; padding-left: 20px;">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>

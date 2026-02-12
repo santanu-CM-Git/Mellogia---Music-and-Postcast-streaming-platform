@@ -17,6 +17,11 @@ class ArtistResource extends Resource
 {
     protected static ?string $model = ArtistProfile::class;
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationIcon(): ?string
     {
         return 'heroicon-o-musical-note';
