@@ -127,9 +127,25 @@ class ArtistDashboardController extends Controller
                 ->selectRaw('SUM(amount_paid) as total_revenue')
                 ->groupBy('podcast_id')
                 ->orderByDesc('total_revenue')
-                ->limit(10)
+                ->limit(5)
                 ->with('podcast:id,title,image,price')
                 ->get();
+
+            // Current subscription info
+            $subscription = $user->subscription;
+            $subscriptionData = null;
+            if ($subscription) {
+                $subscriptionData = [
+                    'id' => $subscription->id,
+                    'name' => $subscription->name,
+                    'price' => (float) $subscription->price,
+                    'duration' => $subscription->duration,
+                    'songs_limit' => $subscription->songs_limit,
+                    'listen_limit_label' => $subscription->listen_limit_label,
+                    'features' => $subscription->features,
+                    'expires_at' => $user->subscription_expires_at,
+                ];
+            }
 
             return response()->json([
                 'success' => true,
@@ -146,6 +162,7 @@ class ArtistDashboardController extends Controller
                         'earnings' => $chartEarnings,
                         'sales' => $chartSales,
                     ],
+                    'subscription' => $subscriptionData,
                     'top_podcasts' => $topPodcasts,
                     'transactions' => $transactions,
                 ],

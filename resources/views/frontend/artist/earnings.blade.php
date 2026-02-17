@@ -186,6 +186,73 @@
     .empty__state p {
         font-size: 14px;
     }
+    .subscription__card {
+        background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.1));
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid rgba(139, 92, 246, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        flex-wrap: wrap;
+    }
+    .subscription__info {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+    .subscription__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: rgba(139, 92, 246, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .subscription__details h4 {
+        font-size: 16px;
+        font-weight: 700;
+        color: #fff;
+    }
+    .subscription__details p {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 4px;
+    }
+    .subscription__details .plan__price {
+        color: #A78BFA;
+        font-weight: 600;
+    }
+    .subscription__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(16, 185, 129, 0.15);
+        color: #34D399;
+    }
+    .subscription__actions .btn__upgrade {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 20px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        background: #8B5CF6;
+        color: #fff;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+    .subscription__actions .btn__upgrade:hover {
+        background: #7C3AED;
+    }
     .grid__two__col {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -328,6 +395,43 @@
             <p>Total Sales</p>
             <h3>{{ number_format($totalSales) }}</h3>
             <p class="sub__text">Podcast purchases</p>
+        </div>
+    </div>
+
+    {{-- Current Subscription --}}
+    <div class="subscription__card mr__top__24">
+        <div class="subscription__info">
+            <div class="subscription__icon">
+                <svg width="24" height="24" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16.2067 10.1712L16.3786 8.34472C16.5136 6.91027 16.5811 6.19304 16.3357 5.89655C16.203 5.73617 16.0225 5.6379 15.8295 5.62095C15.4727 5.58961 15.0247 6.09967 14.1286 7.1198C13.6651 7.64737 13.4335 7.91115 13.1749 7.95203C13.0318 7.9746 12.8858 7.95135 12.7535 7.88482C12.5149 7.76467 12.3557 7.43859 12.0374 6.78638L10.3598 3.34864C9.7584 2.11621 9.45765 1.5 9 1.5C8.54235 1.5 8.2416 2.11621 7.64017 3.34864L5.96255 6.78639C5.64427 7.43859 5.48513 7.76467 5.24644 7.88482C5.11419 7.95135 4.96825 7.9746 4.82503 7.95203C4.56654 7.91115 4.33483 7.64737 3.8714 7.1198C2.97531 6.09967 2.52726 5.58961 2.17049 5.62095C1.97749 5.6379 1.79698 5.73617 1.66424 5.89655C1.41885 6.19304 1.48635 6.91027 1.62136 8.34472L1.79325 10.1712C2.07649 13.1806 2.21811 14.6854 3.10507 15.5926C3.99203 16.5 5.32138 16.5 7.98007 16.5H10.0199C12.6786 16.5 14.008 16.5 14.8949 15.5926C15.7819 14.6854 15.9235 13.1806 16.2067 10.1712Z" stroke="#A78BFA" stroke-width="1.5"/>
+                </svg>
+            </div>
+            <div class="subscription__details">
+                @if($subscription)
+                    <h4>{{ $subscription->name }} Plan</h4>
+                    <p><span class="plan__price">${{ number_format($subscription->price, 2) }}/month</span> &middot; {{ $subscription->listen_limit_label }} listens</p>
+                @else
+                    <h4>No Active Plan</h4>
+                    <p>Subscribe to a plan to unlock more features</p>
+                @endif
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            @if($subscription)
+                <span class="subscription__badge">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="4" fill="#34D399"/></svg>
+                    Active
+                </span>
+            @endif
+            <div class="subscription__actions">
+                <a href="{{ route('subscriptions.index') }}" class="btn__upgrade">
+                    @if($subscription && (float)$subscription->price > 0)
+                        Manage Plan
+                    @else
+                        Upgrade Plan
+                    @endif
+                </a>
+            </div>
         </div>
     </div>
 

@@ -15,8 +15,9 @@
          $plan = $currentPlan ?? null;
          $planName = $plan ? $plan->name : 'Free Plan';
          $planPrice = $plan ? $plan->price : 0;
-         $limit = $songsLimit > 0 ? $songsLimit : 5;
-         $progress = $limit > 0 ? min(100, round(($listenedCount / $limit) * 100)) : 0;
+         $isUnlimited = $songsLimit === null;
+         $limit = $isUnlimited ? 0 : ($songsLimit > 0 ? $songsLimit : 5);
+         $progress = (!$isUnlimited && $limit > 0) ? min(100, round(($listenedCount / $limit) * 100)) : 0;
       @endphp
       <div class="plan__usage__card mr__top__24">
          <div class="card__header">
@@ -31,9 +32,20 @@
                <h3 class="f__h2__large">{{ $planName }}</h3>
                <p><span>${{ number_format($planPrice, 0) }}/month</span></p>
             </div>
+            @if($isExpired ?? false)
+            <div class="plan__card" style="background: rgba(255,165,0,0.15); border: 1px solid rgba(255,165,0,0.3);"><span style="color: #FFA500;">Expired</span></div>
+            @else
             <div class="plan__card"><span>Active</span></div>
+            @endif
          </div>
-         @if($limit > 0)
+         @if($isUnlimited)
+         <div class="progress__bar__wrap mr__top__24">
+            <div class="heading__section justify__content__space">
+               <p>Songs this month</p>
+               <p>Unlimited</p>
+            </div>
+         </div>
+         @else
          <div class="progress__bar__wrap mr__top__24">
             <div class="heading__section justify__content__space">
                <p>Songs used this month</p>
@@ -41,13 +53,6 @@
             </div>
             <div class="progress progress__bar" role="progressbar" aria-valuenow="{{ $progress }}" aria-valuemin="0" aria-valuemax="100">
                <div class="progress-bar" style="width: {{ $progress }}%;"></div>
-            </div>
-         </div>
-         @else
-         <div class="progress__bar__wrap mr__top__24">
-            <div class="heading__section justify__content__space">
-               <p>Songs this month</p>
-               <p>Unlimited</p>
             </div>
          </div>
          @endif
@@ -118,10 +123,7 @@
             @if($isCurrent)
             <button class="btn__wrap mr__top__24" disabled type="button">Current Plan</button>
             @else
-            <form method="POST" action="{{ route('subscriptions.subscribe', $sub) }}" class="mr__top__24">
-               @csrf
-               <button class="btn__wrap mr__top__24" type="submit">{{ $sub->price > 0 ? 'Upgrade Plan' : 'Select Plan' }}</button>
-            </form>
+            <button class="btn__wrap mr__top__24 subscribe-btn" data-id="{{ $sub->id }}" type="button">{{ $sub->price > 0 ? 'Upgrade Plan' : 'Select Plan' }}</button>
             @endif
          </div>
          @endforeach
@@ -181,4 +183,62 @@
       </div>
    </div>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.subscribe-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const subId = this.dataset.id;
+            const button = this;
+            const originalText = button.textContent;
+
+            button.disabled = true;
+            button.textContent = 'Processing...';
+
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                window.location.href = '{{ route("login") }}';
+                return;
+            }
+
+            fetch('/api/subscriptions/' + subId + '/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message || 'Subscription activated successfully!', 'success');
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showToast(data.message || 'Failed to subscribe. Please try again.', 'error');
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            })
+            .catch(error => {
+                console.error('Subscribe error:', error);
+                showToast('Something went wrong. Please try again.', 'error');
+                button.disabled = false;
+                button.textContent = originalText;
+            });
+        });
+    });
+
+    function showToast(message, type) {
+        const el = document.createElement('div');
+        el.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;padding:14px 24px;border-radius:10px;font-size:14px;font-weight:600;color:#fff;max-width:360px;box-shadow:0 8px 24px rgba(0,0,0,0.3);transition:opacity 0.4s;opacity:1;';
+        el.style.background = type === 'success' ? '#10B981' : '#EF4444';
+        el.textContent = message;
+        document.body.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 400); }, 3000);
+    }
+});
+</script>
+@endpush
 @endsection

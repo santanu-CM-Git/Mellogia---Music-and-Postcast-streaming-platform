@@ -95,9 +95,7 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/songs/{song}/like', [SongController::class, 'like'])->name('songs.like');
     Route::post('/songs/{song}/unlike', [SongController::class, 'unlike'])->name('songs.unlike');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
-    Route::post('/subscriptions/{subscription}/subscribe', [SubscriptionController::class, 'subscribe'])->name('subscriptions.subscribe');
-    Route::get('/my-subscription', [SubscriptionController::class, 'mySubscription'])->name('subscriptions.my');
-
+    
     // Stripe payment routes
     Route::post('/stripe/create-payment-intent/{subscription}', [\App\Http\Controllers\StripeController::class, 'createPaymentIntent'])->name('stripe.create-payment-intent');
     Route::post('/stripe/confirm-payment', [\App\Http\Controllers\StripeController::class, 'confirmPayment'])->name('stripe.confirm-payment');
@@ -113,6 +111,7 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::get('/my-profile', [\App\Http\Controllers\UserProfileController::class, 'show'])->name('my-profile.show');
     Route::get('/my-profile/edit', [\App\Http\Controllers\UserProfileController::class, 'edit'])->name('my-profile.edit');
     Route::put('/my-profile', [\App\Http\Controllers\UserProfileController::class, 'update'])->name('my-profile.update');
+    Route::get('/my-transactions', [\App\Http\Controllers\UserProfileController::class, 'transactions'])->name('my-transactions');
 
     // Playlist management routes
     Route::get('/my-playlists', [FrontendPlaylistController::class, 'myPlaylists'])->name('playlists.my');

@@ -26,7 +26,7 @@ class Subscription extends Model
             'price' => 'decimal:2',
             'trial_days' => 'integer',
             'features' => 'array',
-            'songs_limit' => 'integer',
+            // songs_limit intentionally NOT cast to integer — null means unlimited
             'is_active' => 'boolean',
         ];
     }

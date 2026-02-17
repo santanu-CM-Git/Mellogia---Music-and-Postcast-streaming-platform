@@ -63,6 +63,33 @@ class UserProfileController extends Controller
         ));
     }
 
+    public function transactions()
+    {
+        $user = Auth::user();
+
+        // All payments (subscriptions + podcast purchases)
+        $payments = $user->payments()
+            ->with(['subscription', 'podcast'])
+            ->where('status', 'succeeded')
+            ->latest('paid_at')
+            ->paginate(15);
+
+        // Summary stats
+        $totalSpent = $user->payments()->where('status', 'succeeded')->sum('amount');
+        $subscriptionSpent = $user->payments()->where('status', 'succeeded')->whereNotNull('subscription_id')->sum('amount');
+        $podcastSpent = $user->payments()->where('status', 'succeeded')->whereNotNull('podcast_id')->sum('amount');
+        $totalTransactions = $user->payments()->where('status', 'succeeded')->count();
+
+        return view('frontend.user-transactions', compact(
+            'user',
+            'payments',
+            'totalSpent',
+            'subscriptionSpent',
+            'podcastSpent',
+            'totalTransactions'
+        ));
+    }
+
     public function edit()
     {
         $user = Auth::user();

@@ -22,8 +22,8 @@ class EnsureOnboardingCompleted
             return $next($request);
         }
 
-        // Allow user profile routes without onboarding
-        if ($request->routeIs('my-profile.*')) {
+        // Allow user profile and transactions routes without onboarding
+        if ($request->routeIs('my-profile.*') || $request->routeIs('my-transactions')) {
             return $next($request);
         }
 

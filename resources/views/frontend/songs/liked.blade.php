@@ -195,6 +195,17 @@
 
                songsTableContainer.innerHTML = songsHTML;
 
+               // Build playlist from all liked songs so next/prev works
+               if (songs.length > 0 && typeof setPlaylist === 'function') {
+                  const playlistSongs = songs.map(song => ({
+                     id: String(song.id),
+                     title: song.title || 'Unknown',
+                     artist: song.artist ? (song.artist.artist_name || song.artist.name || 'Unknown') : 'Unknown',
+                     cover_image: song.cover_image || ''
+                  }));
+                  setPlaylist(playlistSongs);
+               }
+
                // Add event listeners for play buttons
                document.querySelectorAll('.playSongBtn').forEach(btn => {
                   btn.addEventListener('click', function(e) {

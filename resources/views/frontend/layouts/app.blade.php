@@ -86,6 +86,151 @@
          .playlist-list-container::-webkit-scrollbar-thumb:hover {
             background: #555;
          }
+         /* Subscription Popup Styles */
+         .sub-popup__icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+         }
+         .sub-popup__icon--limit {
+            background: rgba(241, 78, 133, 0.15);
+         }
+         .sub-popup__icon--expired {
+            background: rgba(255, 165, 0, 0.15);
+         }
+         .sub-popup__title {
+            color: #fff;
+            font-size: 20px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+         }
+         .sub-popup__desc {
+            color: #99A1AF;
+            font-size: 14px;
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 24px;
+         }
+         .sub-popup__usage {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+         }
+         .sub-popup__usage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+         }
+         .sub-popup__usage-label {
+            color: #99A1AF;
+            font-size: 13px;
+         }
+         .sub-popup__usage-count {
+            color: #F14E85;
+            font-size: 13px;
+            font-weight: 600;
+         }
+         .sub-popup__progress {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+         }
+         .sub-popup__progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #AD59E9, #F14E85);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+         }
+         .sub-popup__plan-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 6px 14px;
+            color: #99A1AF;
+            font-size: 12px;
+            margin-bottom: 20px;
+         }
+         .sub-popup__plan-badge span {
+            color: #fff;
+            font-weight: 500;
+         }
+         .sub-popup__expired-box {
+            background: rgba(255, 165, 0, 0.06);
+            border: 1px solid rgba(255, 165, 0, 0.18);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            text-align: left;
+         }
+         .sub-popup__expired-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            color: #ccc;
+            font-size: 14px;
+         }
+         .sub-popup__expired-row strong {
+            color: #fff;
+            font-weight: 600;
+         }
+         .sub-popup__expired-row svg {
+            flex-shrink: 0;
+         }
+         .sub-popup__hint {
+            color: #7a7f8a;
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 24px;
+         }
+         .sub-popup__actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+         }
+         .sub-popup__btn {
+            padding: 12px 28px;
+            border-radius: 88px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            text-align: center;
+         }
+         .sub-popup__btn--primary {
+            background: linear-gradient(90deg, #AD59E9 -1.25%, #F14E85 99.85%);
+            color: #fff;
+         }
+         .sub-popup__btn--primary:hover {
+            opacity: 0.9;
+            color: #fff;
+         }
+         .sub-popup__btn--secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+         }
+         .sub-popup__btn--secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+         }
+
          /* Toast Notification Styles */
          .toast-container {
             position: fixed;
@@ -249,6 +394,91 @@
          </div>
       </div>
 
+      <!-- Song Limit Reached Popup -->
+      <div class="modal modal__warp fade" id="songLimitModal" tabindex="-1" aria-hidden="true">
+         <div class="modal-dialog modal__dialog">
+            <div class="modal-content modal__content">
+               <button type="button" class="btn-close btn__close" data-bs-dismiss="modal" aria-label="Close"></button>
+               <div class="modal-body modal__body">
+                  <div class="modal__form" style="text-align: center; padding: 32px 24px;">
+                     <div class="sub-popup__icon sub-popup__icon--limit">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#F14E85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                           <circle cx="12" cy="12" r="10"/>
+                           <line x1="12" y1="8" x2="12" y2="12"/>
+                           <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                     </div>
+                     <h4 class="sub-popup__title">Song Limit Reached</h4>
+                     <p class="sub-popup__desc" id="limitPopupDesc">You've used all your songs for this month. Upgrade your plan to keep listening.</p>
+                     <div class="sub-popup__usage" id="limitPopupUsage">
+                        <div class="sub-popup__usage-header">
+                           <span class="sub-popup__usage-label">Songs used this month</span>
+                           <span class="sub-popup__usage-count" id="limitPopupCount">0 / 0</span>
+                        </div>
+                        <div class="sub-popup__progress">
+                           <div class="sub-popup__progress-bar" id="limitPopupProgress" style="width: 100%;"></div>
+                        </div>
+                     </div>
+                     <div class="sub-popup__plan-badge" id="limitPopupPlan">
+                        Current Plan: <span id="limitPopupPlanName">Free</span>
+                     </div>
+                     <div class="sub-popup__actions">
+                        <a href="javascript:void(0)" class="sub-popup__btn sub-popup__btn--secondary" data-bs-dismiss="modal">Close</a>
+                        <a href="{{ route('subscriptions.index') }}" class="sub-popup__btn sub-popup__btn--primary">Upgrade Plan</a>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Subscription Expired Popup -->
+      <div class="modal modal__warp fade" id="subExpiredModal" tabindex="-1" aria-hidden="true">
+         <div class="modal-dialog modal__dialog">
+            <div class="modal-content modal__content">
+               <button type="button" class="btn-close btn__close" data-bs-dismiss="modal" aria-label="Close"></button>
+               <div class="modal-body modal__body">
+                  <div class="modal__form" style="text-align: center; padding: 32px 24px;">
+                     <div class="sub-popup__icon sub-popup__icon--expired">
+                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FFA500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                           <line x1="16" y1="2" x2="16" y2="6"/>
+                           <line x1="8" y1="2" x2="8" y2="6"/>
+                           <line x1="3" y1="10" x2="21" y2="10"/>
+                           <line x1="10" y1="14" x2="14" y2="18"/>
+                           <line x1="14" y1="14" x2="10" y2="18"/>
+                        </svg>
+                     </div>
+                     <h4 class="sub-popup__title">Your Plan Has Expired</h4>
+                     <p class="sub-popup__desc" id="expiredPopupDesc">Your subscription period is over. Renew your plan to resume listening to songs.</p>
+                     <div class="sub-popup__expired-box">
+                        <div class="sub-popup__expired-row">
+                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFA500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                           </svg>
+                           <span>Plan: <strong id="expiredPopupPlanName">—</strong></span>
+                        </div>
+                        <div class="sub-popup__expired-row">
+                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFA500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                              <line x1="16" y1="2" x2="16" y2="6"/>
+                              <line x1="8" y1="2" x2="8" y2="6"/>
+                              <line x1="3" y1="10" x2="21" y2="10"/>
+                           </svg>
+                           <span>Expired on: <strong id="expiredPopupDate">—</strong></span>
+                        </div>
+                     </div>
+                     <p class="sub-popup__hint">Renew now to unlock your music library and continue streaming without interruption.</p>
+                     <div class="sub-popup__actions">
+                        <a href="javascript:void(0)" class="sub-popup__btn sub-popup__btn--secondary" data-bs-dismiss="modal">Maybe Later</a>
+                        <a href="{{ route('subscriptions.index') }}" class="sub-popup__btn sub-popup__btn--primary">Renew Subscription</a>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
       <!-- Music Player -->
       <div id="audio-player" class="audio-player" style="display: none;">
          <div class="player-container">
@@ -309,7 +539,7 @@
                <input type="range" id="volume-bar" class="volume-bar" min="0" max="100" value="50" title="Volume">
             </div>
          </div>
-         <audio id="audio" preload="metadata" style="display: none;" crossorigin="anonymous"></audio>
+         <audio id="audio" preload="auto" style="display: none;"></audio>
       </div>
 
       <style>
@@ -488,63 +718,70 @@
          .progress-wrapper {
             flex: 1;
             position: relative;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 3px;
+            height: 14px;
+            display: flex;
+            align-items: center;
             cursor: pointer;
-            overflow: hidden;
          }
          .progress-bar {
             width: 100%;
-            height: 100%;
-            background: transparent;
-            border-radius: 3px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 2px;
             outline: none;
             cursor: pointer;
             -webkit-appearance: none;
-            position: absolute;
-            top: 0;
-            left: 0;
+            -moz-appearance: none;
+            appearance: none;
+            margin: 0;
          }
          .progress-bar::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             background: #FFFFFF;
             border-radius: 50%;
             cursor: pointer;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-            transition: all 0.2s ease;
-            border: 2px solid #121212;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+            border: none;
+            margin-top: -4px;
          }
-         .progress-bar::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.4);
+         .progress-bar:hover::-webkit-slider-thumb {
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            box-shadow: 0 1px 6px rgba(255, 255, 255, 0.3);
          }
          .progress-bar::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             background: #FFFFFF;
             border-radius: 50%;
             cursor: pointer;
-            border: 2px solid #121212;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-            transition: all 0.2s ease;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
          }
-         .progress-bar::-moz-range-thumb:hover {
-            transform: scale(1.2);
-            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.4);
+         .progress-bar:hover::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            box-shadow: 0 1px 6px rgba(255, 255, 255, 0.3);
          }
          .progress-bar::-webkit-slider-runnable-track {
-            background: linear-gradient(to right, #1DB954 0%, #1DB954 var(--progress, 0%), rgba(255, 255, 255, 0.1) var(--progress, 0%), rgba(255, 255, 255, 0.1) 100%);
-            height: 6px;
-            border-radius: 3px;
+            background: linear-gradient(to right, #1DB954 0%, #1DB954 var(--progress, 0%), rgba(255, 255, 255, 0.15) var(--progress, 0%), rgba(255, 255, 255, 0.15) 100%);
+            height: 4px;
+            border-radius: 2px;
          }
          .progress-bar::-moz-range-track {
-            background: rgba(255, 255, 255, 0.1);
-            height: 6px;
-            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.15);
+            height: 4px;
+            border-radius: 2px;
+            border: none;
+         }
+         .progress-bar::-moz-range-progress {
+            background: #1DB954;
+            height: 4px;
+            border-radius: 2px;
          }
          .time-display {
             font-size: 11px;
@@ -846,15 +1083,15 @@
             window.setPlaylist = function(songs) {
                if (Array.isArray(songs) && songs.length > 0) {
                   playlist = songs.map(song => ({
-                     id: song.id,
+                     id: String(song.id),
                      title: song.title || 'Unknown',
-                     artist: song.artist ? (song.artist.artist_name || song.artist.name || 'Unknown') : 'Unknown',
+                     artist: (typeof song.artist === 'string') ? song.artist : (song.artist ? (song.artist.artist_name || song.artist.name || 'Unknown') : 'Unknown'),
                      cover: song.cover_image || song.cover || '{{ asset("frontend/assets/images/Rectangle-2.webp") }}'
                   }));
 
                   // Update currentIndex if a song is currently playing
                   if (currentSong && currentSong.id) {
-                     const songIndex = playlist.findIndex(s => s.id === currentSong.id);
+                     const songIndex = playlist.findIndex(s => String(s.id) === String(currentSong.id));
                      if (songIndex !== -1) {
                         currentIndex = songIndex;
                         console.log('Updated currentIndex to match playing song:', currentIndex);
@@ -891,10 +1128,11 @@
                   return;
                }
 
-               currentSong = { id: songId, title, artist, cover };
+               const songIdStr = String(songId);
+               currentSong = { id: songIdStr, title, artist, cover };
 
-               // Add to playlist if not already there
-               const songIndex = playlist.findIndex(s => s.id === songId);
+               // Add to playlist if not already there (compare as strings)
+               const songIndex = playlist.findIndex(s => String(s.id) === songIdStr);
                if (songIndex === -1) {
                   playlist.push(currentSong);
                   currentIndex = playlist.length - 1;
@@ -957,18 +1195,80 @@
                   const recordPlayData = await recordPlayRes.json().catch(() => ({}));
 
                   if (!recordPlayRes.ok || !recordPlayData.success) {
-                     const msg = recordPlayData.message || (recordPlayRes.status === 401 ? 'Please log in to play.' : 'You cannot play this song.');
-                     if (typeof showToast === 'function') {
-                        showToast(msg, 'error');
-                     } else {
-                        console.warn('Record play denied:', msg);
+                     const apiStatus = recordPlayData.status || '';
+                     const apiData = recordPlayData.data || {};
+
+                     // Show popup for limit reached
+                     if (apiStatus === 'listen_limit_exceeded') {
+                        const limitUsed = apiData.listens_used || 0;
+                        const limitMax = apiData.songs_limit || 0;
+                        const planName = apiData.plan_name || 'Free';
+                        const isExpired = apiData.subscription_expired || false;
+                        const expiredPlan = apiData.expired_plan || {};
+                        const progress = limitMax > 0 ? Math.min(100, Math.round((limitUsed / limitMax) * 100)) : 100;
+
+                        const countEl = document.getElementById('limitPopupCount');
+                        const progressEl = document.getElementById('limitPopupProgress');
+                        const planEl = document.getElementById('limitPopupPlanName');
+                        const descEl = document.getElementById('limitPopupDesc');
+
+                        if (countEl) countEl.textContent = limitUsed + ' / ' + limitMax;
+                        if (progressEl) progressEl.style.width = progress + '%';
+                        if (planEl) planEl.textContent = planName;
+
+                        if (isExpired) {
+                           if (descEl) descEl.textContent = "You've used all " + limitMax + " songs from your expired " + planName + " plan. Renew or upgrade to keep listening.";
+                        } else {
+                           if (descEl) descEl.textContent = "You've used all " + limitMax + " songs for this month on your " + planName + " plan. Upgrade to keep listening.";
+                        }
+
+                        const limitModal = new bootstrap.Modal(document.getElementById('songLimitModal'));
+                        limitModal.show();
                      }
+                     // Fallback toast for other errors (401, 404, etc.)
+                     else {
+                        const msg = recordPlayData.message || (recordPlayRes.status === 401 ? 'Please log in to play.' : 'You cannot play this song.');
+                        if (typeof showToast === 'function') {
+                           showToast(msg, 'error');
+                        } else {
+                           console.warn('Record play denied:', msg);
+                        }
+                     }
+
                      updatePlayPauseIcon();
                      playPauseBtn.disabled = false;
                      if (loadingSpan) loadingSpan.style.display = 'none';
                      if (playIcon) { playIcon.style.display = ''; playIcon.style.opacity = '1'; }
                      if (pauseIcon) { pauseIcon.style.display = 'none'; pauseIcon.style.opacity = '0'; }
                      return;
+                  }
+
+                  // If play succeeded but subscription is expired, show renewal reminder (once per session)
+                  if (recordPlayData.data && recordPlayData.data.subscription_expired) {
+                     if (!window._expiredPopupShown) {
+                        window._expiredPopupShown = true;
+                        const ep = recordPlayData.data.expired_plan || {};
+                        const planEl = document.getElementById('expiredPopupPlanName');
+                        const descEl = document.getElementById('expiredPopupDesc');
+                        const dateEl = document.getElementById('expiredPopupDate');
+
+                        if (planEl) planEl.textContent = ep.plan_name || '—';
+                        if (descEl) descEl.textContent = 'Your ' + (ep.plan_name || '') + ' plan has ended. Renew to avoid losing access when your limit runs out.';
+                        if (dateEl) {
+                           try {
+                              const d = new Date(ep.expired_at);
+                              dateEl.textContent = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                           } catch(e) {
+                              dateEl.textContent = ep.expired_at || '—';
+                           }
+                        }
+
+                        // Show after a short delay so it doesn't block song start
+                        setTimeout(() => {
+                           const expiredModal = new bootstrap.Modal(document.getElementById('subExpiredModal'));
+                           expiredModal.show();
+                        }, 1500);
+                     }
                   }
 
                   // Fetch song details to get file_path
@@ -1256,65 +1556,55 @@
             });
 
 
-            // Handle progress bar seeking - seek during drag for better UX
-            progressBar.addEventListener('mousedown', () => {
-               isSeeking = true;
-            });
+            // Seek helper — sets audio.currentTime safely
+            function seekTo(progress) {
+               const dur = audio.duration;
+               if (!dur || isNaN(dur) || !isFinite(dur)) return;
+               const seekTime = (progress / 100) * dur;
+               if (isNaN(seekTime) || seekTime < 0) return;
+               const clamped = Math.min(seekTime, dur);
+               try { audio.currentTime = clamped; } catch(e) { /* ignore */ }
+               progressBar.style.setProperty('--progress', progress + '%');
+               currentTimeEl.textContent = formatTime(clamped);
+            }
 
+            // Mouse: start drag
+            progressBar.addEventListener('mousedown', () => { isSeeking = true; });
+
+            // Fires continuously while the slider value changes (drag or click)
             progressBar.addEventListener('input', (e) => {
-               if (audio.duration && audio.readyState >= 2) {
-                  const progress = parseFloat(e.target.value);
-                  const seekTime = (progress / 100) * audio.duration;
-
-                  if (!isNaN(seekTime) && seekTime >= 0 && seekTime <= audio.duration) {
-                     // Seek immediately while dragging
-                     audio.currentTime = seekTime;
-                     progressBar.style.setProperty('--progress', progress + '%');
-                     currentTimeEl.textContent = formatTime(seekTime);
-                  }
+               const progress = parseFloat(e.target.value);
+               progressBar.style.setProperty('--progress', progress + '%');
+               if (audio.duration) {
+                  currentTimeEl.textContent = formatTime((progress / 100) * audio.duration);
                }
             });
 
+            // Fires when the user releases — commit the seek
             progressBar.addEventListener('change', (e) => {
-               if (audio.duration && audio.readyState >= 2) {
-                  const progress = parseFloat(e.target.value);
-                  const seekTime = (progress / 100) * audio.duration;
-
-                  if (!isNaN(seekTime) && seekTime >= 0 && seekTime <= audio.duration) {
-                     audio.currentTime = seekTime;
-                     progressBar.style.setProperty('--progress', progress + '%');
-                     currentTimeEl.textContent = formatTime(seekTime);
-                  }
-               }
+               seekTo(parseFloat(e.target.value));
                isSeeking = false;
             });
 
-            progressBar.addEventListener('mouseup', () => {
-               isSeeking = false;
-            });
+            progressBar.addEventListener('mouseup', () => { isSeeking = false; });
 
-            // Handle touch events for mobile
-            progressBar.addEventListener('touchstart', () => {
-               isSeeking = true;
-            });
+            // Touch events for mobile
+            progressBar.addEventListener('touchstart', () => { isSeeking = true; });
 
             progressBar.addEventListener('touchmove', (e) => {
-               if (audio.duration && audio.readyState >= 2 && isSeeking) {
-                  const rect = progressBar.getBoundingClientRect();
-                  const touch = e.touches[0];
-                  const touchX = touch.clientX - rect.left;
-                  const percentage = Math.max(0, Math.min(100, (touchX / rect.width) * 100));
-                  const seekTime = (percentage / 100) * audio.duration;
-
-                  if (!isNaN(seekTime) && seekTime >= 0 && seekTime <= audio.duration) {
-                     audio.currentTime = seekTime;
-                     progressBar.value = percentage;
-                     currentTimeEl.textContent = formatTime(seekTime);
-                  }
-               }
+               if (!isSeeking || !audio.duration) return;
+               const rect = progressBar.getBoundingClientRect();
+               const touch = e.touches[0];
+               const pct = Math.max(0, Math.min(100, ((touch.clientX - rect.left) / rect.width) * 100));
+               progressBar.value = pct;
+               progressBar.style.setProperty('--progress', pct + '%');
+               currentTimeEl.textContent = formatTime((pct / 100) * audio.duration);
             });
 
             progressBar.addEventListener('touchend', () => {
+               if (isSeeking) {
+                  seekTo(parseFloat(progressBar.value));
+               }
                isSeeking = false;
             });
 

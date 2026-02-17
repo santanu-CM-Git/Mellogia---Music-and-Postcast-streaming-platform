@@ -21,6 +21,11 @@ class SiteSettingResource extends Resource
         return 'heroicon-o-cog-6-tooth';
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function getNavigationGroup(): ?string
     {
         return 'Site Settings';

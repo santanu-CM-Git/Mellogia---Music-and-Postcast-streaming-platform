@@ -121,6 +121,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Billing – all payments for the current user
     Route::get('/billing', [\App\Http\Controllers\Api\BillingController::class, 'index'])->name('api.billing.index');
 
+    // User transactions
+    Route::get('/my-transactions', [\App\Http\Controllers\Api\UserTransactionController::class, 'index'])->name('api.my-transactions');
+
     // Playlist management routes
     Route::get('/my-playlists', [\App\Http\Controllers\Api\PlaylistController::class, 'myPlaylists'])->name('api.playlists.my');
     Route::post('/playlists', [\App\Http\Controllers\Api\PlaylistController::class, 'store'])->name('api.playlists.store');

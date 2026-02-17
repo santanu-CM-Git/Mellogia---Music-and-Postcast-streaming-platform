@@ -117,6 +117,9 @@ class ArtistDashboardController extends Controller
             ->with('podcast')
             ->get();
 
+        // Current subscription
+        $subscription = $user->subscription;
+
         return view('frontend.artist.earnings', compact(
             'artist',
             'stats',
@@ -127,7 +130,8 @@ class ArtistDashboardController extends Controller
             'salesThisMonth',
             'earningsChartData',
             'transactions',
-            'topPodcasts'
+            'topPodcasts',
+            'subscription'
         ));
     }
 

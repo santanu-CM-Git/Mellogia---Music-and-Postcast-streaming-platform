@@ -349,6 +349,17 @@
          }
 
          function setupEventListeners(artist, songs) {
+            // Build playlist from all artist songs so next/prev works
+            if (songs.length > 0 && typeof setPlaylist === 'function') {
+               const playlistSongs = songs.map(song => ({
+                  id: String(song.id),
+                  title: song.title || 'Unknown',
+                  artist: artist.artist_name || 'Unknown',
+                  cover_image: song.cover_image || ''
+               }));
+               setPlaylist(playlistSongs);
+            }
+
             // Play All button
             const playAllBtn = document.getElementById('playAllBtn');
             if (playAllBtn && songs.length > 0) {
@@ -406,7 +417,8 @@
                   e.preventDefault();
                   const songId = this.getAttribute('data-song-id');
                   const row = this.closest('tr');
-                  const songTitle = row.querySelector('td:nth-child(2) a')?.textContent.trim() || 'Unknown';
+                  const titleLink = row.querySelector('td.flex__data > a');
+                  const songTitle = titleLink ? titleLink.textContent.trim() : 'Unknown';
                   const songImage = row.querySelector('.thumnail__box img')?.src || '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
 
                   if (typeof playSong === 'function') {

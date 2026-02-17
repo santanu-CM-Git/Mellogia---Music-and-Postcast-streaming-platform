@@ -28,7 +28,7 @@ class UserSubscription extends Model
         return [
             'price' => 'decimal:2',
             'duration_days' => 'integer',
-            'songs_limit' => 'integer',
+            // songs_limit intentionally NOT cast to integer — null means unlimited
             'listened_count' => 'integer',
             'purchase_date' => 'datetime',
             'expires_at' => 'datetime',

@@ -962,18 +962,44 @@ class SongController extends Controller
                 ->first();
             $subscription = $user->subscription ?? Subscription::getFreePlan();
 
+            // Track whether the user's paid subscription has expired (for gentle reminder)
+            $isSubscriptionExpired = false;
+            $expiredSubData = null;
+
             if ($activeUserSub) {
                 $songsLimit = $activeUserSub->songs_limit !== null ? (int) $activeUserSub->songs_limit : null;
                 $listensUsed = (int) $activeUserSub->listened_count;
             } else {
-                // Fallback: no user_subscription row (e.g. free plan never purchased) – use plan + period count
-                $songsLimit = $subscription ? (int) $subscription->songs_limit : null;
-                $durationDays = $subscription ? (int) $subscription->duration : 30;
-                $periodStart = now()->subDays($durationDays > 0 ? $durationDays : 30);
-                $listensUsed = DB::table('song_play_history')
-                    ->where('user_id', $user->id)
-                    ->where('played_at', '>=', $periodStart)
-                    ->count();
+                // Check for last expired paid subscription — honour its limits
+                $lastExpiredSub = UserSubscription::where('user_id', $user->id)
+                    ->where('expires_at', '<=', now())
+                    ->orderByDesc('expires_at')
+                    ->first();
+
+                if ($lastExpiredSub && $lastExpiredSub->price > 0) {
+                    // Use the expired plan's limits so the user can keep listening
+                    $isSubscriptionExpired = true;
+                    $expiredSubData = [
+                        'plan_name' => $lastExpiredSub->plan_name,
+                        'expired_at' => $lastExpiredSub->expires_at->toDateString(),
+                    ];
+                    $songsLimit = $lastExpiredSub->songs_limit !== null ? (int) $lastExpiredSub->songs_limit : null;
+                    $durationDays = (int) ($lastExpiredSub->duration_days ?? 30);
+                    $periodStart = now()->subDays($durationDays > 0 ? $durationDays : 30);
+                    $listensUsed = DB::table('song_play_history')
+                        ->where('user_id', $user->id)
+                        ->where('played_at', '>=', $periodStart)
+                        ->count();
+                } else {
+                    // Fallback: no subscription at all (e.g. free plan) – use plan + period count
+                    $songsLimit = $subscription ? ($subscription->songs_limit !== null ? (int) $subscription->songs_limit : null) : null;
+                    $durationDays = $subscription ? (int) $subscription->duration : 30;
+                    $periodStart = now()->subDays($durationDays > 0 ? $durationDays : 30);
+                    $listensUsed = DB::table('song_play_history')
+                        ->where('user_id', $user->id)
+                        ->where('played_at', '>=', $periodStart)
+                        ->count();
+                }
             }
 
             // Enforce plan limit: if plan has a limit and user is at or over it, do not record
@@ -985,7 +1011,9 @@ class SongController extends Controller
                     'data' => [
                         'songs_limit' => $songsLimit,
                         'listens_used' => $listensUsed,
-                        'plan_name' => $activeUserSub?->plan_name ?? $subscription?->name,
+                        'plan_name' => $activeUserSub?->plan_name ?? ($expiredSubData['plan_name'] ?? $subscription?->name),
+                        'subscription_expired' => $isSubscriptionExpired,
+                        'expired_plan' => $expiredSubData,
                     ],
                 ], 403);
             }
@@ -1018,17 +1046,25 @@ class SongController extends Controller
                 $song->incrementPlays();
             }
 
-            $planName = $activeUserSub?->plan_name ?? $subscription?->name;
+            $planName = $activeUserSub?->plan_name ?? ($expiredSubData['plan_name'] ?? $subscription?->name);
+            $responseData = [
+                'song_id' => $song->id,
+                'plays_count' => $song->fresh()->plays_count,
+                'songs_limit' => $songsLimit,
+                'listens_used' => $listensUsed,
+                'plan_name' => $planName,
+            ];
+
+            // Include expired flag so frontend can show a gentle renewal reminder
+            if ($isSubscriptionExpired) {
+                $responseData['subscription_expired'] = true;
+                $responseData['expired_plan'] = $expiredSubData;
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Play recorded successfully',
-                'data' => [
-                    'song_id' => $song->id,
-                    'plays_count' => $song->fresh()->plays_count,
-                    'songs_limit' => $songsLimit,
-                    'listens_used' => $listensUsed,
-                    'plan_name' => $planName,
-                ],
+                'data' => $responseData,
             ]);
         } catch (\Exception $e) {
             return response()->json([

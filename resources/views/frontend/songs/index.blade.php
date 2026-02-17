@@ -254,15 +254,45 @@
             return Math.floor(dur / 60) + ':' + String(dur % 60).padStart(2, '0');
          }
 
+         function buildPlaylistFromPage() {
+            // Build playlist from all visible songs so next/prev works
+            const rows = document.querySelectorAll('#songsTableContainer table tbody tr');
+            if (rows.length > 0 && typeof setPlaylist === 'function') {
+               const songs = [];
+               rows.forEach(row => {
+                  const playBtn = row.querySelector('.play-song-btn');
+                  if (!playBtn) return;
+                  const id = playBtn.getAttribute('data-song-id');
+                  // Get the title link (the <a> directly inside td, not inside .thumnail__box)
+                  const titleLink = row.querySelector('td.flex__data > a');
+                  const title = titleLink ? titleLink.textContent.trim() : 'Unknown';
+                  const artistEl = row.querySelector('td:nth-child(3) a') || row.querySelector('td:nth-child(3)');
+                  const artist = artistEl ? artistEl.textContent.trim() : 'Unknown';
+                  const imgEl = row.querySelector('.thumnail__box img');
+                  const cover = imgEl ? imgEl.src : '';
+                  songs.push({ id: String(id), title, artist, cover_image: cover });
+               });
+               if (songs.length > 0) {
+                  setPlaylist(songs);
+               }
+            }
+         }
+
          function setupEventListeners() {
+            // Build playlist queue from all loaded songs
+            buildPlaylistFromPage();
+
             // Play song buttons
             document.querySelectorAll('.play-song-btn').forEach(btn => {
                btn.addEventListener('click', function(e) {
                   e.preventDefault();
                   const songId = this.getAttribute('data-song-id');
                   const row = this.closest('tr');
-                  const songTitle = row.querySelector('td:nth-child(2) a')?.textContent.trim() || 'Unknown';
-                  const artistName = row.querySelector('td:nth-child(3) a')?.textContent.trim() || 'Unknown';
+                  // Get the song title link (the <a> directly inside the td, not the play button <a> inside .thumnail__box)
+                  const titleLink = row.querySelector('td.flex__data > a');
+                  const songTitle = titleLink ? titleLink.textContent.trim() : 'Unknown';
+                  const artistEl = row.querySelector('td:nth-child(3) a') || row.querySelector('td:nth-child(3)');
+                  const artistName = artistEl ? artistEl.textContent.trim() : 'Unknown';
                   const songImage = row.querySelector('.thumnail__box img')?.src || '{{ asset("frontend/assets/images/Rectangle-2.webp") }}';
 
                   if (typeof playSong === 'function') {
